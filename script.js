@@ -1,7 +1,22 @@
 
+const SUPABASE_URL = "https://mfmmeoficnklbozlopyq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_EpQ7jywjnQlIUtGvPvtxNw_e8tSf77m";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
 const calendar = document.getElementById("calendar");
 const modal = document.getElementById("modal");
 const closeModal = document.getElementById("closeModal");
+
+const adminAccessButton = document.getElementById("adminAccessButton");
+const loginPanel = document.getElementById("loginPanel");
+const loginForm = document.getElementById("loginForm");
+const loginStatus = document.getElementById("loginStatus");
+const adminPanel = document.getElementById("adminPanel");
+const adminLogoutButton = document.getElementById("adminLogoutButton");
 
 const giftTitle = document.getElementById("giftTitle");
 const giftMessage = document.getElementById("giftMessage");
@@ -11,41 +26,131 @@ const modalDay = document.getElementById("modalDay");
 const saveGift = document.getElementById("saveGift");
 const saveStatus = document.getElementById("saveStatus");
 
-let gifts = JSON.parse(localStorage.getItem("ourGifts") || "{}");
+const viewerGift = document.getElementById("viewerGift");
+const viewTitle = document.getElementById("viewTitle");
+const viewMessage = document.getElementById("viewMessage");
+const adminEditor = document.getElementById("adminEditor");
+
+let gifts = {};
+let isAdmin = false;
 let currentDay = null;
 let currentFileURL = null;
+
+function showStatus(message) {
+  document.getElementById("calendarStatus").textContent = message;
+}
+
+async function loadGifts() {
+  showStatus("Cargando nuestras sorpresas... ♡");
+
+  const { data: { session } } = await db.auth.getSession();
+  isAdmin = !!session;
+
+  const { data, error } = await db
+    .from("sorpresas")
+    .select("*")
+    .order("dia");
+
+  if (error) {
+    showStatus("No se pudieron cargar las sorpresas. " + error.message);
+    return;
+  }
+
+  gifts = {};
+
+  for (const gift of data) {
+    gifts[gift.dia] = gift;
+  }
+
+  updateAdminView();
+  createCalendar();
+  showStatus("");
+}
+
+function updateAdminView() {
+  adminPanel.hidden = !isAdmin;
+  adminAccessButton.hidden = isAdmin;
+  loginPanel.hidden = true;
+}
 
 function createCalendar() {
   calendar.innerHTML = "";
 
-  for (let i = 1; i <= 24; i++) {
+  for (let day = 1; day <= 24; day++) {
     const button = document.createElement("button");
     button.className = "day";
     button.type = "button";
 
     button.innerHTML = `
-      <span>${i}</span>
+      <span>${day}</span>
       <span class="tiny-heart">♡</span>
     `;
 
-    if (gifts[i]?.title || gifts[i]?.message) {
+    const gift = gifts[day];
+
+    if (!gift && !isAdmin) {
+      button.disabled = true;
+      button.title = "Esta sorpresa todavía no está disponible";
+    } else if (gift) {
       button.classList.add("has-gift");
+      button.addEventListener("click", () => openGift(day));
     }
 
-    button.addEventListener("click", () => openGift(i));
     calendar.appendChild(button);
   }
 }
 
-function openGift(day) {
+adminAccessButton.addEventListener("click", () => {
+  loginPanel.hidden = !loginPanel.hidden;
+});
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  loginStatus.textContent = "Iniciando sesión... ♡";
+
+  const email = document.getElementById("adminEmail").value;
+  const password = document.getElementById("adminPassword").value;
+
+  const { error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    loginStatus.textContent = "No se pudo iniciar sesión. Revisa tus datos.";
+    return;
+  }
+
+  loginForm.reset();
+  loginStatus.textContent = "";
+
+  await loadGifts();
+});
+
+adminLogoutButton.addEventListener("click", async () => {
+  await db.auth.signOut();
+
+  isAdmin = false;
+  await loadGifts();
+});
+
+async function openGift(day) {
+  const gift = gifts[day];
+
+  if (!gift) return;
+
   currentDay = day;
-  const gift = gifts[day] || {};
 
   modalDay.textContent = "Día " + day;
-  giftTitle.value = gift.title || "";
-  giftMessage.value = gift.message || "";
-  giftFile.value = "";
   saveStatus.textContent = "";
+
+  viewerGift.hidden = isAdmin;
+  adminEditor.hidden = !isAdmin;
+
+  giftTitle.value = gift.titulo || "";
+  giftMessage.value = gift.mensaje || "";
+  giftFile.value = "";
 
   if (currentFileURL) {
     URL.revokeObjectURL(currentFileURL);
@@ -54,11 +159,41 @@ function openGift(day) {
 
   preview.innerHTML = "<span>♡ Tu sorpresa aparecerá aquí ♡</span>";
 
-  if (gift.file) {
-    showMedia(gift.file, gift.fileType);
+  if (!isAdmin) {
+    viewTitle.textContent = gift.titulo || "";
+    viewMessage.textContent = gift.mensaje || "";
   }
 
   modal.classList.add("show");
+
+  const mediaPath =
+    gift.imagen_url ||
+    gift.video_url ||
+    gift.audio_url;
+
+  if (mediaPath) {
+    await showStoredMedia(mediaPath, gift);
+  }
+}
+
+async function showStoredMedia(path, gift) {
+  preview.innerHTML = "<span>Cargando recuerdo... ♡</span>";
+
+  const { data, error } = await db.storage
+    .from("sorpresas")
+    .createSignedUrl(path, 3600);
+
+  if (error) {
+    preview.textContent = "No se pudo cargar el archivo.";
+    return;
+  }
+
+  let type = "image";
+
+  if (gift.video_url) type = "video";
+  if (gift.audio_url) type = "audio";
+
+  showMedia(data.signedUrl, type);
 }
 
 function showMedia(url, type) {
@@ -66,16 +201,16 @@ function showMedia(url, type) {
 
   let element;
 
-  if (type.startsWith("image/")) {
+  if (type === "image") {
     element = document.createElement("img");
-  } else if (type.startsWith("video/")) {
+  } else if (type === "video") {
     element = document.createElement("video");
     element.controls = true;
-  } else if (type.startsWith("audio/")) {
+  } else if (type === "audio") {
     element = document.createElement("audio");
     element.controls = true;
   } else {
-    preview.textContent = "Archivo no compatible";
+    preview.textContent = "Archivo no compatible.";
     return;
   }
 
@@ -93,37 +228,100 @@ giftFile.addEventListener("change", () => {
   }
 
   currentFileURL = URL.createObjectURL(file);
-  showMedia(currentFileURL, file.type);
+
+  let type = "image";
+  if (file.type.startsWith("video/")) type = "video";
+  if (file.type.startsWith("audio/")) type = "audio";
+
+  showMedia(currentFileURL, type);
 });
 
-saveGift.addEventListener("click", () => {
-  const file = giftFile.files[0];
+saveGift.addEventListener("click", async () => {
+  if (!isAdmin || !currentDay) return;
+
+  saveGift.disabled = true;
+  saveStatus.textContent = "Guardando tu sorpresa... ♡";
+
   const previousGift = gifts[currentDay] || {};
 
-  gifts[currentDay] = {
-    title: giftTitle.value,
-    message: giftMessage.value,
-    file: file ? currentFileURL : previousGift.file || null,
-    fileType: file ? file.type : previousGift.fileType || ""
+  const updatedGift = {
+    dia: currentDay,
+    titulo: giftTitle.value,
+    mensaje: giftMessage.value,
+    imagen_url: previousGift.imagen_url || null,
+    video_url: previousGift.video_url || null,
+    audio_url: previousGift.audio_url || null
   };
 
-  const textGifts = {};
+  const file = giftFile.files[0];
 
-  for (const day in gifts) {
-    textGifts[day] = {
-      title: gifts[day].title,
-      message: gifts[day].message
-    };
+  if (file) {
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const filePath = `${currentDay}/${Date.now()}-${safeName}`;
+
+    const { error: uploadError } = await db.storage
+      .from("sorpresas")
+      .upload(filePath, file);
+
+    if (uploadError) {
+      saveStatus.textContent =
+        "No se pudo subir el archivo: " + uploadError.message;
+      saveGift.disabled = false;
+      return;
+    }
+
+    updatedGift.imagen_url = null;
+    updatedGift.video_url = null;
+    updatedGift.audio_url = null;
+
+    if (file.type.startsWith("image/")) {
+      updatedGift.imagen_url = filePath;
+    } else if (file.type.startsWith("video/")) {
+      updatedGift.video_url = filePath;
+    } else if (file.type.startsWith("audio/")) {
+      updatedGift.audio_url = filePath;
+    } else {
+      saveStatus.textContent = "El archivo no es compatible.";
+      saveGift.disabled = false;
+      return;
+    }
   }
 
-  localStorage.setItem("ourGifts", JSON.stringify(textGifts));
+  const { data, error } = await db
+    .from("sorpresas")
+    .update({
+      titulo: updatedGift.titulo,
+      mensaje: updatedGift.mensaje,
+      imagen_url: updatedGift.imagen_url,
+      video_url: updatedGift.video_url,
+      audio_url: updatedGift.audio_url
+    })
+    .eq("dia", currentDay)
+    .select()
+    .single();
+
+  if (error) {
+    saveStatus.textContent =
+      "No se pudo guardar: " + error.message;
+    saveGift.disabled = false;
+    return;
+  }
+
+  gifts[currentDay] = data;
 
   createCalendar();
-  saveStatus.textContent = "¡Tu sorpresa quedó preparada! ♡";
+
+  saveStatus.textContent = "¡Tu sorpresa quedó guardada! ♡";
+  saveGift.disabled = false;
 });
 
 function closeGift() {
   modal.classList.remove("show");
+
+  if (currentFileURL) {
+    URL.revokeObjectURL(currentFileURL);
+    currentFileURL = null;
+  }
 }
 
 closeModal.addEventListener("click", closeGift);
@@ -132,6 +330,7 @@ modal.addEventListener("click", (event) => {
   if (event.target === modal) closeGift();
 });
 
+// Colores del diseño en este navegador
 const colorSettings = [
   ["bgColor", "--bg"],
   ["cardColor", "--card"],
@@ -141,6 +340,8 @@ const colorSettings = [
 
 colorSettings.forEach(([id, variable]) => {
   const input = document.getElementById(id);
+  if (!input) return;
+
   const savedColor = localStorage.getItem(variable);
 
   if (savedColor) {
@@ -154,4 +355,9 @@ colorSettings.forEach(([id, variable]) => {
   });
 });
 
-createCalendar();
+// Recuperar sesión y cargar calendario
+db.auth.onAuthStateChange(() => {
+  setTimeout(() => loadGifts(), 0);
+});
+
+loadGifts();
