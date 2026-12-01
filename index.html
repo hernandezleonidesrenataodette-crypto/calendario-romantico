@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -8,7 +9,6 @@
 </head>
 
 <body>
-
   <div class="page">
     <header class="hero">
       <span class="heart">♡</span>
@@ -20,14 +20,50 @@
       <div class="decoration">♡ ✧ ♡ ✧ ♡</div>
     </header>
 
-    <section class="customizer">
-      <h2>Personaliza nuestro calendario 🎨</h2>
-      <div class="color-controls">
-        <label>Fondo <input type="color" id="bgColor" value="#fff0f3"></label>
-        <label>Ventanas <input type="color" id="cardColor" value="#f7cbd4"></label>
-        <label>Detalles <input type="color" id="accentColor" value="#bd687e"></label>
-        <label>Texto <input type="color" id="textColor" value="#613d49"></label>
-      </div>
+    <div class="admin-access">
+      <button type="button" id="adminAccessButton">
+        Acceso de administración
+      </button>
+    </div>
+
+    <section id="loginPanel" hidden>
+      <h2>Entrar como administradora ♡</h2>
+      <form id="loginForm">
+        <label for="adminEmail">Correo electrónico</label>
+        <input id="adminEmail" type="email" required>
+
+        <label for="adminPassword">Contraseña</label>
+        <input id="adminPassword" type="password" required>
+
+        <button type="submit">Iniciar sesión</button>
+        <p id="loginStatus" role="status"></p>
+      </form>
+    </section>
+
+    <section id="adminPanel" hidden>
+      <h2>Panel de administración ♡</h2>
+      <p>¡Hola! Aquí puedes preparar tus sorpresas.</p>
+      <button type="button" id="adminLogoutButton">
+        Cerrar sesión
+      </button>
+
+      <section class="customizer">
+        <h2>Personaliza nuestro calendario 🎨</h2>
+        <div class="color-controls">
+          <label>Fondo
+            <input type="color" id="bgColor" value="#fff0f3">
+          </label>
+          <label>Ventanas
+            <input type="color" id="cardColor" value="#f7cbd4">
+          </label>
+          <label>Detalles
+            <input type="color" id="accentColor" value="#bd687e">
+          </label>
+          <label>Texto
+            <input type="color" id="textColor" value="#613d49">
+          </label>
+        </div>
+      </section>
     </section>
 
     <main>
@@ -42,6 +78,7 @@
       </p>
 
       <div id="calendar" class="calendar"></div>
+      <p id="calendarStatus" role="status"></p>
     </main>
 
     <footer>
@@ -52,7 +89,7 @@
 
   <div id="modal" class="modal">
     <div class="modal-content">
-      <button id="closeModal" class="close">×</button>
+      <button id="closeModal" class="close" type="button">×</button>
       <p class="eyebrow">UN REGALITO PARA TI ♡</p>
       <h2 id="modalDay">Día 1</h2>
 
@@ -60,29 +97,38 @@
         <span>♡ Tu sorpresa aparecerá aquí ♡</span>
       </div>
 
-      <label for="giftTitle">Título de tu sorpresa</label>
-      <input id="giftTitle" type="text" placeholder="Un recuerdo especial...">
+      <section id="viewerGift" hidden>
+        <h3 id="viewTitle"></h3>
+        <p id="viewMessage"></p>
+      </section>
 
-      <label for="giftMessage">Tu cartita o mensaje</label>
-      <textarea id="giftMessage" rows="5"
-        placeholder="Quiero decirte que..."></textarea>
+      <section id="adminEditor" hidden>
+        <label for="giftTitle">Título de tu sorpresa</label>
+        <input id="giftTitle" type="text"
+          placeholder="Un recuerdo especial...">
 
-      <label for="giftFile">Sube una foto, vídeo o audio</label>
-      <input id="giftFile" type="file"
-        accept="image/*,video/*,audio/*">
+        <label for="giftMessage">Tu cartita o mensaje</label>
+        <textarea id="giftMessage" rows="5"
+          placeholder="Quiero decirte que..."></textarea>
 
-      <p class="hint">
-        Puedes añadir un archivo por sorpresa.
-      </p>
+        <label for="giftFile">Sube una foto, vídeo o audio</label>
+        <input id="giftFile" type="file"
+          accept="image/*,video/*,audio/*">
 
-      <button id="saveGift" class="save-button">
-        Guardar mi sorpresa ♡
-      </button>
+        <p class="hint">
+          Puedes añadir un archivo por sorpresa.
+        </p>
 
-      <p id="saveStatus" class="status"></p>
+        <button id="saveGift" class="save-button" type="button">
+          Guardar mi sorpresa ♡
+        </button>
+      </section>
+
+      <p id="saveStatus" class="status" role="status"></p>
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./script.js"></script>
 </body>
 </html>
