@@ -97,10 +97,16 @@
         <span>♡ Tu sorpresa aparecerá aquí ♡</span>
       </div>
 
-      <section id="viewerGift" hidden>
-        <h3 id="viewTitle"></h3>
-        <p id="viewMessage"></p>
-      </section>
+    <section id="viewerGift" hidden>
+  <h3 id="viewTitle"></h3>
+  <p id="viewMessage"></p>
+
+  <div id="musicPlayer" hidden>
+    <p>♪ Una canción para acompañar este recuerdo ♡</p>
+    <audio id="musicAudio" controls></audio>
+  </div>
+</section>
+  
 
       <section id="adminEditor" hidden>
         <label for="giftTitle">Título de tu sorpresa</label>
@@ -114,6 +120,10 @@
         <label for="giftFile">Sube una foto, vídeo o audio</label>
         <input id="giftFile" type="file"
           accept="image/*,video/*,audio/*">
+
+<label for="musicFile">Canción especial de esta sorpresa ♡</label>
+<input id="musicFile" type="file" accept="audio/*">
+<p class="hint">Opcional: elige una canción para acompañar esta cartita.</p>
 
         <p class="hint">
           Puedes añadir un archivo por sorpresa.
