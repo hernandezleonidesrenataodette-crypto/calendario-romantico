@@ -2,22 +2,17 @@
 const SUPABASE_URL = "https://mfmmeoficnklbozlopyq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_EpQ7jywjnQlIUtGvPvtxNw_e8tSf77m";
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const calendar = document.getElementById("calendar");
 const modal = document.getElementById("modal");
 const closeModal = document.getElementById("closeModal");
-
 const adminAccessButton = document.getElementById("adminAccessButton");
 const loginPanel = document.getElementById("loginPanel");
 const loginForm = document.getElementById("loginForm");
 const loginStatus = document.getElementById("loginStatus");
 const adminPanel = document.getElementById("adminPanel");
 const adminLogoutButton = document.getElementById("adminLogoutButton");
-
 const giftTitle = document.getElementById("giftTitle");
 const giftMessage = document.getElementById("giftMessage");
 const giftFile = document.getElementById("giftFile");
@@ -26,7 +21,6 @@ const preview = document.getElementById("preview");
 const modalDay = document.getElementById("modalDay");
 const saveGift = document.getElementById("saveGift");
 const saveStatus = document.getElementById("saveStatus");
-
 const viewerGift = document.getElementById("viewerGift");
 const viewTitle = document.getElementById("viewTitle");
 const viewMessage = document.getElementById("viewMessage");
@@ -48,7 +42,6 @@ async function loadGifts() {
 
   const { data: { session } } = await db.auth.getSession();
 
-  // Solo la cuenta administradora puede ver el editor.
   isAdmin = !!session &&
     session.user.id === "f2caad89-0a5e-473b-819c-3fd4d2829147";
 
@@ -112,7 +105,6 @@ adminAccessButton.addEventListener("click", () => {
 
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-
   loginStatus.textContent = "Iniciando sesión... ♡";
 
   const email = document.getElementById("adminEmail").value;
@@ -136,7 +128,6 @@ loginForm.addEventListener("submit", async (event) => {
 
 adminLogoutButton.addEventListener("click", async () => {
   await db.auth.signOut();
-
   isAdmin = false;
   await loadGifts();
 });
@@ -159,7 +150,7 @@ async function openGift(day) {
   giftFile.value = "";
   musicFile.value = "";
 
-  // Limpiar la canción anterior.
+  // Detener y limpiar la canción anterior.
   musicAudio.pause();
   musicAudio.removeAttribute("src");
   musicAudio.load();
@@ -189,12 +180,14 @@ async function openGift(day) {
   }
 
   // Cargar la canción especial de este día.
-  if (!isAdmin && gift.musica_url) {
+  if (gift.musica_url) {
     const { data, error } = await db.storage
       .from("sorpresas")
       .createSignedUrl(gift.musica_url, 3600);
 
-    if (!error && data?.signedUrl) {
+    if (error) {
+      console.error("Error al cargar la canción:", error);
+    } else if (data?.signedUrl) {
       musicAudio.src = data.signedUrl;
       musicPlayer.hidden = false;
     }
@@ -210,6 +203,7 @@ async function showStoredMedia(path, gift) {
 
   if (error) {
     preview.textContent = "No se pudo cargar el archivo.";
+    console.error("Error al cargar el recuerdo:", error);
     return;
   }
 
@@ -245,7 +239,6 @@ function showMedia(url, type) {
 
 giftFile.addEventListener("change", () => {
   const file = giftFile.files[0];
-
   if (!file) return;
 
   if (currentFileURL) {
@@ -363,7 +356,6 @@ saveGift.addEventListener("click", async () => {
   }
 
   gifts[currentDay] = data;
-
   musicFile.value = "";
 
   createCalendar();
