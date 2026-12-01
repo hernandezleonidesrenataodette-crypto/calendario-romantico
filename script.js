@@ -21,6 +21,7 @@ const adminLogoutButton = document.getElementById("adminLogoutButton");
 const giftTitle = document.getElementById("giftTitle");
 const giftMessage = document.getElementById("giftMessage");
 const giftFile = document.getElementById("giftFile");
+const musicFile = document.getElementById("musicFile");
 const preview = document.getElementById("preview");
 const modalDay = document.getElementById("modalDay");
 const saveGift = document.getElementById("saveGift");
@@ -29,6 +30,8 @@ const saveStatus = document.getElementById("saveStatus");
 const viewerGift = document.getElementById("viewerGift");
 const viewTitle = document.getElementById("viewTitle");
 const viewMessage = document.getElementById("viewMessage");
+const musicPlayer = document.getElementById("musicPlayer");
+const musicAudio = document.getElementById("musicAudio");
 const adminEditor = document.getElementById("adminEditor");
 
 let gifts = {};
@@ -44,7 +47,10 @@ async function loadGifts() {
   showStatus("Cargando nuestras sorpresas... ♡");
 
   const { data: { session } } = await db.auth.getSession();
-  isAdmin = !!session;
+
+  // Solo la cuenta administradora puede ver el editor.
+  isAdmin = !!session &&
+    session.user.id === "f2caad89-0a5e-473b-819c-3fd4d2829147";
 
   const { data, error } = await db
     .from("sorpresas")
@@ -151,6 +157,13 @@ async function openGift(day) {
   giftTitle.value = gift.titulo || "";
   giftMessage.value = gift.mensaje || "";
   giftFile.value = "";
+  musicFile.value = "";
+
+  // Limpiar la canción anterior.
+  musicAudio.pause();
+  musicAudio.removeAttribute("src");
+  musicAudio.load();
+  musicPlayer.hidden = true;
 
   if (currentFileURL) {
     URL.revokeObjectURL(currentFileURL);
@@ -173,6 +186,18 @@ async function openGift(day) {
 
   if (mediaPath) {
     await showStoredMedia(mediaPath, gift);
+  }
+
+  // Cargar la canción especial de este día.
+  if (!isAdmin && gift.musica_url) {
+    const { data, error } = await db.storage
+      .from("sorpresas")
+      .createSignedUrl(gift.musica_url, 3600);
+
+    if (!error && data?.signedUrl) {
+      musicAudio.src = data.signedUrl;
+      musicPlayer.hidden = false;
+    }
   }
 }
 
@@ -250,9 +275,11 @@ saveGift.addEventListener("click", async () => {
     mensaje: giftMessage.value,
     imagen_url: previousGift.imagen_url || null,
     video_url: previousGift.video_url || null,
-    audio_url: previousGift.audio_url || null
+    audio_url: previousGift.audio_url || null,
+    musica_url: previousGift.musica_url || null
   };
 
+  // Guardar foto, video o audio del recuerdo.
   const file = giftFile.files[0];
 
   if (file) {
@@ -287,6 +314,33 @@ saveGift.addEventListener("click", async () => {
     }
   }
 
+  // Subir la canción especial, si seleccionaste una.
+  const song = musicFile.files[0];
+
+  if (song) {
+    if (!song.type.startsWith("audio/")) {
+      saveStatus.textContent = "El archivo de música debe ser un audio.";
+      saveGift.disabled = false;
+      return;
+    }
+
+    const safeSongName = song.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const songPath = `${currentDay}/music-${Date.now()}-${safeSongName}`;
+
+    const { error: musicUploadError } = await db.storage
+      .from("sorpresas")
+      .upload(songPath, song);
+
+    if (musicUploadError) {
+      saveStatus.textContent =
+        "No se pudo subir la canción: " + musicUploadError.message;
+      saveGift.disabled = false;
+      return;
+    }
+
+    updatedGift.musica_url = songPath;
+  }
+
   const { data, error } = await db
     .from("sorpresas")
     .update({
@@ -294,7 +348,8 @@ saveGift.addEventListener("click", async () => {
       mensaje: updatedGift.mensaje,
       imagen_url: updatedGift.imagen_url,
       video_url: updatedGift.video_url,
-      audio_url: updatedGift.audio_url
+      audio_url: updatedGift.audio_url,
+      musica_url: updatedGift.musica_url
     })
     .eq("dia", currentDay)
     .select()
@@ -309,6 +364,8 @@ saveGift.addEventListener("click", async () => {
 
   gifts[currentDay] = data;
 
+  musicFile.value = "";
+
   createCalendar();
 
   saveStatus.textContent = "¡Tu sorpresa quedó guardada! ♡";
@@ -317,6 +374,13 @@ saveGift.addEventListener("click", async () => {
 
 function closeGift() {
   modal.classList.remove("show");
+
+  // Detener la música al cerrar la sorpresa.
+  musicAudio.pause();
+  musicAudio.currentTime = 0;
+  musicAudio.removeAttribute("src");
+  musicAudio.load();
+  musicPlayer.hidden = true;
 
   if (currentFileURL) {
     URL.revokeObjectURL(currentFileURL);
@@ -330,7 +394,7 @@ modal.addEventListener("click", (event) => {
   if (event.target === modal) closeGift();
 });
 
-// Colores del diseño en este navegador
+// Colores del diseño en este navegador.
 const colorSettings = [
   ["bgColor", "--bg"],
   ["cardColor", "--card"],
@@ -355,7 +419,7 @@ colorSettings.forEach(([id, variable]) => {
   });
 });
 
-// Recuperar sesión y cargar calendario
+// Recuperar sesión y cargar calendario.
 db.auth.onAuthStateChange(() => {
   setTimeout(() => loadGifts(), 0);
 });
