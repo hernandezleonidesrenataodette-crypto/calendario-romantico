@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuestro Calendario de Adviento ♡</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+
+  <div class="page">
+    <header class="hero">
+      <span class="heart">♡</span>
+      <p class="eyebrow">UN REGALO HECHO CON AMOR</p>
+      <h1>Un pedazo de<br>nuestra historia</h1>
+      <p class="subtitle">
+        24 días, 24 recuerdos y un millón de razones para amarte.
+      </p>
+      <div class="decoration">♡ ✧ ♡ ✧ ♡</div>
+    </header>
+
+    <section class="customizer">
+      <h2>Personaliza nuestro calendario 🎨</h2>
+      <div class="color-controls">
+        <label>Fondo <input type="color" id="bgColor" value="#fff0f3"></label>
+        <label>Ventanas <input type="color" id="cardColor" value="#f7cbd4"></label>
+        <label>Detalles <input type="color" id="accentColor" value="#bd687e"></label>
+        <label>Texto <input type="color" id="textColor" value="#613d49"></label>
+      </div>
+    </section>
+
+    <main>
+      <div class="calendar-heading">
+        <span>✧</span>
+        <h2>Nuestros 24 regalitos</h2>
+        <span>✧</span>
+      </div>
+
+      <p class="instruction">
+        Toca cada ventanita para descubrir una sorpresa ♡
+      </p>
+
+      <div id="calendar" class="calendar"></div>
+    </main>
+
+    <footer>
+      <p>Hecho con muchísimo amor, para ti. ♡</p>
+      <span>Siempre tú y yo.</span>
+    </footer>
+  </div>
+
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <button id="closeModal" class="close">×</button>
+      <p class="eyebrow">UN REGALITO PARA TI ♡</p>
+      <h2 id="modalDay">Día 1</h2>
+
+      <div id="preview" class="preview">
+        <span>♡ Tu sorpresa aparecerá aquí ♡</span>
+      </div>
+
+      <label for="giftTitle">Título de tu sorpresa</label>
+      <input id="giftTitle" type="text" placeholder="Un recuerdo especial...">
+
+      <label for="giftMessage">Tu cartita o mensaje</label>
+      <textarea id="giftMessage" rows="5"
+        placeholder="Quiero decirte que..."></textarea>
+
+      <label for="giftFile">Sube una foto, vídeo o audio</label>
+      <input id="giftFile" type="file"
+        accept="image/*,video/*,audio/*">
+
+      <p class="hint">
+        Puedes añadir un archivo por sorpresa.
+      </p>
+
+      <button id="saveGift" class="save-button">
+        Guardar mi sorpresa ♡
+      </button>
+
+      <p id="saveStatus" class="status"></p>
+    </div>
+  </div>
+
+  <script src="./script.js"></script>
+</body>
+</html>
