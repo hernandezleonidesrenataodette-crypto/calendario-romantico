@@ -1,5 +1,5 @@
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
 
 :root {
   --bg: #fff0f3;
@@ -12,12 +12,24 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: 'DM Sans', sans-serif;
-  transition: background .3s;
+  transition: background .3s, color .3s;
+}
+
+button, input, textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
 }
 
 .page {
@@ -39,11 +51,11 @@ body {
 .eyebrow {
   letter-spacing: 3px;
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--accent);
 }
 
-h1, h2 {
+h1, h2, h3 {
   font-family: 'Playfair Display', serif;
 }
 
@@ -66,11 +78,102 @@ h1, h2 {
   letter-spacing: 8px;
 }
 
+/* Acceso de administración */
+
+.admin-access {
+  text-align: center;
+  margin: 0 0 25px;
+}
+
+.admin-access button,
+#loginForm button,
+#adminLogoutButton {
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  padding: 11px 22px;
+  border-radius: 30px;
+  transition: .2s;
+}
+
+.admin-access button:hover,
+#loginForm button:hover,
+#adminLogoutButton:hover {
+  background: var(--accent);
+  color: white;
+}
+
+/* Paneles */
+
+#loginPanel,
+#adminPanel {
+  background: rgba(255,255,255,.78);
+  border: 1px solid rgba(189,104,126,.2);
+  border-radius: 20px;
+  padding: 25px;
+  margin-bottom: 30px;
+  box-shadow: 0 8px 25px rgba(100,50,70,.06);
+}
+
+#loginPanel h2,
+#adminPanel > h2 {
+  text-align: center;
+  color: var(--accent);
+}
+
+#loginForm {
+  max-width: 420px;
+  margin: auto;
+}
+
+#loginForm label,
+#adminEditor label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 15px 0 7px;
+}
+
+#loginForm input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ead5da;
+  border-radius: 9px;
+  background: white;
+  color: var(--text);
+}
+
+#loginForm button {
+  width: 100%;
+  margin-top: 18px;
+  background: var(--accent);
+  color: white;
+}
+
+#loginStatus,
+#calendarStatus {
+  text-align: center;
+  font-size: 12px;
+  color: var(--accent);
+}
+
+#adminPanel > p {
+  text-align: center;
+  font-size: 13px;
+}
+
+#adminLogoutButton {
+  display: block;
+  margin: 15px auto;
+}
+
+/* Personalizador */
+
 .customizer {
   background: rgba(255,255,255,.65);
   padding: 20px;
   border-radius: 18px;
-  margin-bottom: 45px;
+  margin-bottom: 30px;
 }
 
 .customizer h2 {
@@ -99,6 +202,8 @@ input[type="color"] {
   background: transparent;
   cursor: pointer;
 }
+
+/* Calendario */
 
 .calendar-heading {
   display: flex;
@@ -131,7 +236,6 @@ input[type="color"] {
   border-radius: 12px;
   background: var(--card);
   color: var(--text);
-  cursor: pointer;
   font-family: 'Playfair Display', serif;
   font-size: clamp(20px, 5vw, 32px);
   position: relative;
@@ -143,9 +247,15 @@ input[type="color"] {
   gap: 5px;
 }
 
-.day:hover {
+.day:not(:disabled):hover {
   transform: translateY(-4px);
   box-shadow: 0 8px 20px rgba(100,50,70,.12);
+}
+
+.day:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+  filter: grayscale(.2);
 }
 
 .day .tiny-heart {
@@ -163,24 +273,14 @@ input[type="color"] {
   color: var(--accent);
 }
 
-footer {
-  text-align: center;
-  padding: 55px 10px 20px;
-  font-family: 'Playfair Display', serif;
-  color: var(--accent);
-}
-
-footer span {
-  font-size: 12px;
-  font-style: italic;
-}
+/* Ventana de las sorpresas */
 
 .modal {
   display: none;
   position: fixed;
   inset: 0;
   z-index: 10;
-  background: rgba(45,25,35,.55);
+  background: rgba(45,25,35,.65);
   padding: 15px;
   overflow-y: auto;
   align-items: center;
@@ -198,6 +298,7 @@ footer span {
   border-radius: 20px;
   position: relative;
   margin: auto;
+  box-shadow: 0 15px 50px rgba(0,0,0,.15);
 }
 
 .modal-content h2 {
@@ -219,7 +320,6 @@ footer span {
   background: none;
   font-size: 30px;
   color: var(--accent);
-  cursor: pointer;
 }
 
 .preview {
@@ -247,15 +347,20 @@ footer span {
   max-width: 100%;
 }
 
-.modal-content label {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  margin: 15px 0 7px;
+#viewerGift h3 {
+  text-align: center;
+  color: var(--accent);
+  font-family: 'Playfair Display', serif;
 }
 
-.modal-content input[type="text"],
-.modal-content textarea {
+#viewerGift p {
+  white-space: pre-wrap;
+  line-height: 1.8;
+  font-size: 14px;
+}
+
+#adminEditor input[type="text"],
+#adminEditor textarea {
   width: 100%;
   padding: 12px;
   border: 1px solid #ead5da;
@@ -265,12 +370,12 @@ footer span {
   font: inherit;
 }
 
-.modal-content input[type="file"] {
+#adminEditor input[type="file"] {
   width: 100%;
   font-size: 12px;
 }
 
-.modal-content textarea {
+#adminEditor textarea {
   resize: vertical;
 }
 
@@ -286,13 +391,12 @@ footer span {
   border-radius: 30px;
   background: var(--accent);
   color: white;
-  font: inherit;
   margin-top: 15px;
-  cursor: pointer;
+  transition: filter .2s;
 }
 
 .save-button:hover {
-  filter: brightness(.95);
+  filter: brightness(.92);
 }
 
 .status {
@@ -301,12 +405,36 @@ footer span {
   color: var(--accent);
 }
 
-@media (max-width: 380px) {
+footer {
+  text-align: center;
+  padding: 55px 10px 20px;
+  font-family: 'Playfair Display', serif;
+  color: var(--accent);
+}
+
+footer span {
+  font-size: 12px;
+  font-style: italic;
+}
+
+@media (max-width: 480px) {
+  .page {
+    width: min(100% - 22px, 850px);
+  }
+
   .calendar {
-    gap: 7px;
+    gap: 8px;
   }
 
   .day {
-    border-radius: 8px;
+    border-radius: 9px;
+  }
+
+  .color-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding-top: 45px;
   }
 }
