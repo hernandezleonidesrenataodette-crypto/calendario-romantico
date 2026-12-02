@@ -1,5 +1,5 @@
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Great+Vibes&family=Lora:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Caveat:wght@400;500;600;700&display=swap');
 
 :root {
   --bg: #fff0f3;
@@ -28,10 +28,7 @@ button { cursor: pointer; }
   padding-bottom: 40px;
 }
 
-.hero {
-  text-align: center;
-  padding: 38px 10px 28px;
-}
+.hero { text-align: center; padding: 38px 10px 28px; }
 
 .cover-stage {
   position: relative;
@@ -131,6 +128,7 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; }
 .cover-fields input[type=text],
 .cover-fields textarea,
 .cover-fields select,
+.object-controls input[type=text],
 .object-controls select {
   width: 100%;
   padding: 12px;
@@ -154,7 +152,6 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; }
 }
 
 #adminPanel > p { text-align: center; font-size: 13px; }
-
 #adminLogoutButton { display: block; margin: 15px auto; }
 
 .customizer, .design-admin {
@@ -383,7 +380,7 @@ footer {
 
 footer span { font-size: 12px; font-style: italic; }
 
-/* Herramientas del editor */
+/* Barra de herramientas */
 
 .design-toolbar {
   display: flex;
@@ -411,7 +408,26 @@ footer span { font-size: 12px; font-style: italic; }
   border-radius: 18px;
 }
 
-/* Objetos que se pueden mover libremente */
+.url-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 260px;
+}
+
+.url-add input {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #e5bdc8;
+  border-radius: 20px;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.url-add button { white-space: nowrap; }
+
+/* Elementos movibles */
 
 .cover-stage .design-object,
 .day-design-stage .design-object {
@@ -463,16 +479,19 @@ footer span { font-size: 12px; font-style: italic; }
 
 .resize-handle {
   position: absolute;
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
-  right: -7px;
-  bottom: -7px;
   background: var(--accent);
   border: 2px solid white;
-  cursor: nwse-resize;
+  z-index: 1000;
   touch-action: none;
 }
+
+.resize-handle.nw { left: -8px; top: -8px; cursor: nwse-resize; }
+.resize-handle.ne { right: -8px; top: -8px; cursor: nesw-resize; }
+.resize-handle.sw { left: -8px; bottom: -8px; cursor: nesw-resize; }
+.resize-handle.se { right: -8px; bottom: -8px; cursor: nwse-resize; }
 
 .cover-stage .design-object { z-index: 2; }
 
@@ -481,11 +500,7 @@ footer span { font-size: 12px; font-style: italic; }
   background: #fff8fa;
 }
 
-/* El lienzo de cada día solo existe visualmente si hay elementos */
-
-.day-design-section {
-  margin: 18px 0;
-}
+.day-design-section { margin: 18px 0; }
 
 .day-design-stage {
   position: relative;
@@ -520,27 +535,29 @@ footer span { font-size: 12px; font-style: italic; }
 
 .object-controls label {
   display: flex !important;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
   margin: 0 !important;
+  flex: 1 1 140px;
 }
 
-.object-controls input[type=range] { max-width: 110px; }
+.object-controls input[type=range] { width: 100%; }
 
-.object-controls select {
-  width: auto;
-  max-width: 150px;
-  padding: 7px;
-  font-size: 11px;
-}
+.object-controls select { padding: 8px; font-size: 11px; }
 
-.delete-button {
-  border: 1px solid #c77b8e;
+.object-controls button {
+  border: 1px solid #e5bdc8;
   background: white;
-  color: #9a4059;
-  border-radius: 18px;
+  color: #814d5d;
   padding: 8px 12px;
+  border-radius: 18px;
   font-size: 11px;
+}
+
+.object-controls .delete-button {
+  border-color: #c77b8e;
+  color: #9a4059;
 }
 
 .music-player { margin: 18px 0; text-align: center; }
