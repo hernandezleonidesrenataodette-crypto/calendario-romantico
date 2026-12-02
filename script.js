@@ -45,22 +45,33 @@ let musicStopAt = null;
 let musicStartAt = 0;
 let songUrlCache = {};
 
-let coverDesign = {
-  background: "#fff0f3",
-  eyebrow: "UN REGALO HECHO CON AMOR",
-  title: "Un pedazo de nuestra\nhistoria",
-  subtitle: "24 días, 24 recuerdos y un millón de razones para amarte.",
-  titleFont: "'Playfair Display', serif",
-  titleSize: 66,
-  titleColor: "#613d49",
-  objects: []
-};
-
-let dayDesign = { background: "#fffaf9", objects: [] };
+let coverDesign = defaultCover();
+let dayDesign = defaultDay();
 
 let selectedObjectId = null;
-let activeDesignKind = "day";
+let activeDesignKind = "cover";
 let dragState = null;
+
+function defaultCover() {
+  return {
+    background: "#fff0f3",
+    eyebrow: "UN REGALO HECHO CON AMOR",
+    title: "Un pedazo de nuestra\nhistoria",
+    subtitle: "24 días, 24 recuerdos y un millón de razones para amarte.",
+    titleFont: "'Playfair Display', serif",
+    titleSize: 66,
+    titleColor: "#613d49",
+    objects: []
+  };
+}
+
+function defaultDay() {
+  return { background: "#fffaf9", objects: [] };
+}
+
+function newId() {
+  return "obj-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+}
 
 function localDateString() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -88,28 +99,28 @@ function formatTime(total) {
   return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
 }
 
-function showStatus(message) {
-  $("calendarStatus").textContent = message;
-}
-
 function safeName(name) {
   return name.replace(/[^a-zA-Z0-9._-]/g, "_");
 }
 
-function newId() {
-  return "obj-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+function showStatus(message) {
+  $("calendarStatus").textContent = message;
 }
 
 function activeDesign() {
   return activeDesignKind === "cover" ? coverDesign : dayDesign;
 }
 
-function activeStage() {
-  return activeDesignKind === "cover" ? coverStage : dayStage;
+function getDesign(kind) {
+  return kind === "cover" ? coverDesign : dayDesign;
+}
+
+function getStage(kind) {
+  return kind === "cover" ? coverStage : dayStage;
 }
 
 /* =========================
-   ACCESO Y CARGA DEL CALENDARIO
+   ACCESO Y CALENDARIO
 ========================= */
 
 adminAccessButton.addEventListener("click", () => {
@@ -187,8 +198,8 @@ async function loadGifts() {
 
     createCalendar();
     showStatus("");
-
     preloadSongs();
+
     await loadDesign(0, "cover");
 
   } catch (error) {
@@ -204,15 +215,6 @@ function updateAdminView() {
   loginPanel.hidden = true;
 
   coverStage.classList.toggle("editing", isAdmin);
-
-  if (isAdmin) {
-    $("coverEyebrowInput").value = coverDesign.eyebrow;
-    $("coverTitleInput").value = coverDesign.title;
-    $("coverSubtitleInput").value = coverDesign.subtitle;
-    $("coverFont").value = coverDesign.titleFont;
-    $("coverTitleSize").value = coverDesign.titleSize;
-    $("coverTitleColor").value = coverDesign.titleColor;
-  }
 }
 
 function createCalendar() {
@@ -290,9 +292,7 @@ async function loadSong(gift, autoPlay = false) {
   }
 
   musicStartAt = Math.max(0, Number(gift.musica_inicio) || 0);
-  musicStopAt = gift.musica_fin == null
-    ? null
-    : Number(gift.musica_fin);
+  musicStopAt = gift.musica_fin == null ? null : Number(gift.musica_fin);
 
   musicAudio.src = url;
   musicAudio.load();
@@ -356,6 +356,7 @@ async function openGift(day) {
 
   currentDay = day;
   modalDay.textContent = `Día ${day}`;
+
   saveStatus.textContent = "";
   $("dayDesignStatus").textContent = "";
 
@@ -368,9 +369,7 @@ async function openGift(day) {
   musicFile.value = "";
 
   musicStart.value = formatTime(gift.musica_inicio ?? 0);
-  musicEnd.value = gift.musica_fin == null
-    ? ""
-    : formatTime(gift.musica_fin);
+  musicEnd.value = gift.musica_fin == null ? "" : formatTime(gift.musica_fin);
 
   stopAndClearMusic();
 
@@ -395,9 +394,7 @@ async function openGift(day) {
 
   const mediaPath = gift.imagen_url || gift.video_url || gift.audio_url;
 
-  if (mediaPath) {
-    await showStoredMedia(mediaPath, gift);
-  }
+  if (mediaPath) await showStoredMedia(mediaPath, gift);
 
   await songTask;
   await loadDesign(day, "day");
@@ -497,7 +494,7 @@ giftFile.addEventListener("change", () => {
 });
 
 /* =========================
-   GUARDAR SORPRESA Y MÚSICA
+   GUARDAR SORPRESA
 ========================= */
 
 saveGift.addEventListener("click", async () => {
@@ -547,8 +544,7 @@ saveGift.addEventListener("click", async () => {
         throw new Error("El archivo del recuerdo no es compatible.");
       }
 
-      const path =
-        `${currentDay}/${Date.now()}-${safeName(file.name)}`;
+      const path = `${currentDay}/${Date.now()}-${safeName(file.name)}`;
 
       const { error } = await db.storage
         .from("sorpresas")
@@ -609,9 +605,7 @@ saveGift.addEventListener("click", async () => {
       .select()
       .single();
 
-    if (error) {
-      throw new Error("No se pudo guardar: " + error.message);
-    }
+    if (error) throw new Error("No se pudo guardar: " + error.message);
 
     gifts[currentDay] = data;
     createCalendar();
@@ -620,30 +614,21 @@ saveGift.addEventListener("click", async () => {
 
     songUrlCache[currentDay] = null;
 
-    if (data.musica_url) {
-      await loadSong(data, false);
-    } else {
-      stopAndClearMusic();
-    }
+    if (data.musica_url) await loadSong(data, false);
+    else stopAndClearMusic();
 
     preloadSongs();
 
-    if (!isAdmin) {
-      viewTitle.textContent = data.titulo || "";
-      viewMessage.textContent = data.mensaje || "";
-    }
-
   } catch (error) {
     console.error(error);
-    saveStatus.textContent =
-      error.message || "Ocurrió un error al guardar.";
+    saveStatus.textContent = error.message || "Ocurrió un error al guardar.";
   } finally {
     saveGift.disabled = false;
   }
 });
 
 /* =========================
-   PORTADA: TEXTOS EDITABLES
+   PORTADA: TEXTOS
 ========================= */
 
 function applyCoverFields() {
@@ -657,8 +642,17 @@ function applyCoverFields() {
   $("coverTitle").style.fontSize =
     `clamp(20px, ${Number(coverDesign.titleSize) || 66}px, 100px)`;
 
-  $("coverTitle").style.color =
-    coverDesign.titleColor || "var(--text)";
+  $("coverTitle").style.color = coverDesign.titleColor || "var(--text)";
+}
+
+function syncCoverInputs() {
+  $("coverEyebrowInput").value = coverDesign.eyebrow || "";
+  $("coverTitleInput").value = coverDesign.title || "";
+  $("coverSubtitleInput").value = coverDesign.subtitle || "";
+  $("coverFont").value = coverDesign.titleFont || "'Playfair Display', serif";
+  $("coverTitleSize").value = coverDesign.titleSize || 66;
+  $("coverTitleColor").value = coverDesign.titleColor || "#613d49";
+  $("coverBg").value = coverDesign.background || "#fff0f3";
 }
 
 $("coverEyebrowInput").addEventListener("input", event => {
@@ -692,21 +686,15 @@ $("coverTitleColor").addEventListener("input", event => {
 });
 
 /* =========================
-   CARGAR Y MOSTRAR DISEÑOS
+   CARGAR DISEÑOS
 ========================= */
 
 async function loadDesign(day, kind) {
   activeDesignKind = kind;
   selectedObjectId = null;
 
-  if (kind === "cover") {
-    coverDesign = {
-      ...coverDesign,
-      objects: []
-    };
-  } else {
-    dayDesign = { background: "#fffaf9", objects: [] };
-  }
+  if (kind === "cover") coverDesign = defaultCover();
+  else dayDesign = defaultDay();
 
   const { data, error } = await db
     .from("disenos_calendario")
@@ -715,8 +703,18 @@ async function loadDesign(day, kind) {
     .maybeSingle();
 
   if (error) {
-    console.warn("No se pudo leer el diseño", error);
-    renderDesign(kind);
+    console.error("Error leyendo diseño:", error);
+    if (kind === "cover") {
+      applyCoverFields();
+      renderDesign("cover");
+    } else {
+      renderDesign("day");
+    }
+
+    if (isAdmin) {
+      $(kind === "cover" ? "coverStatus" : "dayDesignStatus").textContent =
+        "No se pudo cargar el diseño guardado: " + error.message;
+    }
     return;
   }
 
@@ -724,39 +722,35 @@ async function loadDesign(day, kind) {
 
   if (kind === "cover") {
     coverDesign = {
-      ...coverDesign,
+      ...defaultCover(),
       ...raw,
-      background: raw.background || "#fff0f3",
       objects: Array.isArray(raw.objects) ? raw.objects : []
     };
 
-    $("coverEyebrowInput").value = coverDesign.eyebrow || "";
-    $("coverTitleInput").value = coverDesign.title || "";
-    $("coverSubtitleInput").value = coverDesign.subtitle || "";
-    $("coverFont").value = coverDesign.titleFont ||
-      "'Playfair Display', serif";
-    $("coverTitleSize").value = coverDesign.titleSize || 66;
-    $("coverTitleColor").value = coverDesign.titleColor || "#613d49";
-    $("coverBg").value = coverDesign.background;
-
+    syncCoverInputs();
     applyCoverFields();
 
   } else {
     dayDesign = {
-      background: raw.background || "#fffaf9",
+      ...defaultDay(),
+      ...raw,
       objects: Array.isArray(raw.objects) ? raw.objects : []
     };
 
-    $("dayBg").value = dayDesign.background;
+    $("dayBg").value = dayDesign.background || "#fffaf9";
   }
 
   await refreshDesignUrls(kind);
   renderDesign(kind);
 }
 
+/* =========================
+   MOSTRAR ELEMENTOS
+========================= */
+
 function renderDesign(kind) {
-  const stage = kind === "cover" ? coverStage : dayStage;
-  const design = kind === "cover" ? coverDesign : dayDesign;
+  const stage = getStage(kind);
+  const design = getDesign(kind);
 
   stage.querySelectorAll(".design-object").forEach(element => {
     element.remove();
@@ -766,7 +760,7 @@ function renderDesign(kind) {
 
   if (kind === "day") {
     $("dayDesignSection").hidden =
-      !design.objects || design.objects.length === 0;
+      !isAdmin && design.objects.length === 0;
   }
 
   design.objects.forEach(obj => {
@@ -786,7 +780,7 @@ function renderDesign(kind) {
       const img = document.createElement("img");
       img.alt = "Imagen decorativa";
       img.draggable = false;
-      img.src = obj.src || obj.url || "";
+      img.src = obj.url || obj.src || "";
       element.appendChild(img);
 
     } else if (obj.type === "sticker") {
@@ -807,6 +801,7 @@ function renderDesign(kind) {
 
     if (isAdmin) {
       element.addEventListener("pointerdown", event => {
+        if (event.target.classList.contains("resize-handle")) return;
         startDrag(event, obj, kind);
       });
 
@@ -815,100 +810,71 @@ function renderDesign(kind) {
         selectObject(obj.id, kind);
       });
 
-      element.addEventListener("dblclick", event => {
-        event.stopPropagation();
-
-        if (obj.type === "text" || obj.type === "sticker") {
-          const newText = prompt("Modifica el texto:", obj.text || "");
-          if (newText !== null) {
-            obj.text = newText;
-            renderDesign(kind);
-            selectObject(obj.id, kind);
-          }
-        }
-      });
-
       if (
         selectedObjectId === obj.id &&
         activeDesignKind === kind
       ) {
         element.classList.add("selected");
 
-        const handle = document.createElement("span");
-        handle.className = "resize-handle";
-        handle.addEventListener("pointerdown", event => {
-          startResize(event, obj, kind);
-        });
+        ["nw", "ne", "sw", "se"].forEach(corner => {
+          const handle = document.createElement("span");
+          handle.className = `resize-handle ${corner}`;
 
-        element.appendChild(handle);
+          handle.addEventListener("pointerdown", event => {
+            startResize(event, obj, kind, corner);
+          });
+
+          element.appendChild(handle);
+        });
       }
     }
 
     stage.appendChild(element);
   });
 
-  if (isAdmin && selectedObjectId) {
-    const selected = design.objects.find(
-      obj => obj.id === selectedObjectId
-    );
-
-    $("objectControls").hidden = !selected;
-
-    if (selected) {
-      $("objectFont").value =
-        selected.fontFamily || "'Playfair Display', serif";
-      $("objectColor").value = selected.color || "#bd687e";
-      $("objectSize").value = selected.fontSize || 28;
-      $("objectRotation").value = selected.rotation || 0;
-    }
-  } else {
-    $("objectControls").hidden = true;
-  }
-
-  if (kind === "day" && design.objects.length === 0) {
-    $("dayDesignSection").hidden = true;
-  }
+  updateObjectControls();
 }
-
-/* =========================
-   SELECCIONAR ELEMENTOS
-========================= */
 
 function selectObject(id, kind) {
   activeDesignKind = kind;
   selectedObjectId = id;
-
-  const design = kind === "cover" ? coverDesign : dayDesign;
-  const obj = design.objects.find(item => item.id === id);
-
-  $("objectControls").hidden = !isAdmin || !obj;
-
-  if (obj) {
-    $("objectFont").value =
-      obj.fontFamily || "'Playfair Display', serif";
-    $("objectColor").value = obj.color || "#bd687e";
-    $("objectSize").value = obj.fontSize || 28;
-    $("objectRotation").value = obj.rotation || 0;
-  }
-
   renderDesign(kind);
 }
 
+function updateObjectControls() {
+  const obj = selectedObjectId
+    ? getDesign(activeDesignKind).objects.find(item => item.id === selectedObjectId)
+    : null;
+
+  $("objectControls").hidden = !isAdmin || !obj;
+
+  if (!obj) return;
+
+  $("objectText").value = obj.text || "";
+  $("objectFont").value = obj.fontFamily || "'Playfair Display', serif";
+  $("objectColor").value = obj.color || "#bd687e";
+  $("objectSize").value = obj.fontSize || 28;
+  $("objectRotation").value = obj.rotation || 0;
+
+  $("objectText").disabled = obj.type === "image";
+  $("objectFont").disabled = obj.type !== "text";
+  $("objectColor").disabled = obj.type !== "text";
+  $("objectSize").disabled = obj.type !== "text";
+}
+
 /* =========================
-   MOVER ELEMENTOS
+   MOVER Y CAMBIAR TAMAÑO
 ========================= */
 
 function startDrag(event, obj, kind) {
   if (!isAdmin) return;
-  if (event.target.classList.contains("resize-handle")) return;
 
   event.preventDefault();
   event.stopPropagation();
 
   selectObject(obj.id, kind);
 
-  const stage = kind === "cover" ? coverStage : dayStage;
-  const rect = stage.getBoundingClientRect();
+  const rect = getStage(kind).getBoundingClientRect();
 
   dragState = {
     mode: "move",
@@ -922,40 +888,41 @@ function startDrag(event, obj, kind) {
   };
 
   window.addEventListener("pointermove", onPointerMove);
-  window.addEventListener("pointerup", endPointer, { once: true });
+  window.addEventListener("pointerup", endPointer);
+  window.addEventListener("pointercancel", endPointer);
 }
 
-function startResize(event, obj, kind) {
+function startResize(event, obj, kind, corner) {
   if (!isAdmin) return;
 
   event.preventDefault();
   event.stopPropagation();
 
-  const stage = kind === "cover" ? coverStage : dayStage;
-  const rect = stage.getBoundingClientRect();
+  const rect = getStage(kind).getBoundingClientRect();
 
   dragState = {
     mode: "resize",
     id: obj.id,
     kind,
+    corner,
     startX: event.clientX,
     startY: event.clientY,
     startW: obj.w ?? 25,
     startH: obj.h ?? 18,
+    startLeft: obj.x ?? 10,
+    startTop: obj.y ?? 10,
     rect
   };
 
   window.addEventListener("pointermove", onPointerMove);
-  window.addEventListener("pointerup", endPointer, { once: true });
+  window.addEventListener("pointerup", endPointer);
+  window.addEventListener("pointercancel", endPointer);
 }
 
 function onPointerMove(event) {
   if (!dragState) return;
 
-  const design = dragState.kind === "cover"
-    ? coverDesign
-    : dayDesign;
-
+  const design = getDesign(dragState.kind);
   const obj = design.objects.find(item => item.id === dragState.id);
   if (!obj) return;
 
@@ -968,11 +935,24 @@ function onPointerMove(event) {
     dragState.rect.height * 100;
 
   if (dragState.mode === "move") {
-    obj.x = Math.max(0, Math.min(98, dragState.startLeft + dx));
-    obj.y = Math.max(0, Math.min(98, dragState.startTop + dy));
+    obj.x = Math.max(0, Math.min(100, dragState.startLeft + dx));
+    obj.y = Math.max(0, Math.min(100, dragState.startTop + dy));
+
   } else {
-    obj.w = Math.max(5, Math.min(100, dragState.startW + dx));
-    obj.h = Math.max(5, Math.min(100, dragState.startH + dy));
+    const corner = dragState.corner;
+    const changeX = corner.includes("w") ? -dx : dx;
+    const changeY = corner.includes("n") ? -dy : dy;
+
+    obj.w = Math.max(5, Math.min(100, dragState.startW + changeX));
+    obj.h = Math.max(5, Math.min(100, dragState.startH + changeY));
+
+    if (corner.includes("w")) {
+      obj.x = dragState.startLeft + (dragState.startW - obj.w);
+    }
+
+    if (corner.includes("n")) {
+      obj.y = dragState.startTop + (dragState.startH - obj.h);
+    }
   }
 
   renderDesign(dragState.kind);
@@ -981,79 +961,73 @@ function onPointerMove(event) {
 function endPointer() {
   dragState = null;
   window.removeEventListener("pointermove", onPointerMove);
+  window.removeEventListener("pointerup", endPointer);
+  window.removeEventListener("pointercancel", endPointer);
 }
 
 /* =========================
-   AGREGAR TEXTOS Y STICKERS
+   AGREGAR TEXTO Y STICKERS
 ========================= */
 
 function addText(kind) {
-  const text = prompt("¿Qué frase quieres agregar?");
+  const text = prompt("Escribe el texto que quieres agregar:");
   if (!text) return;
 
-  const design = kind === "cover" ? coverDesign : dayDesign;
+  const design = getDesign(kind);
 
   const obj = {
     id: newId(),
     type: "text",
     text,
-    x: 12,
-    y: 18,
-    w: 42,
+    x: 30,
+    y: 30,
+    w: 40,
     h: 18,
     color: "#bd687e",
     fontSize: 28,
     fontFamily: "'Playfair Display', serif",
     rotation: 0,
-    z: design.objects.length + 1
+    z: nextZ(design)
   };
 
   design.objects.push(obj);
-  activeDesignKind = kind;
-  selectedObjectId = obj.id;
-
-  renderDesign(kind);
   selectObject(obj.id, kind);
 }
 
 function addSticker(kind) {
-  const text = prompt(
-    "Escribe un sticker o emoji:",
-    "♡ ✨ 🌷 🦋 💌"
-  );
-
+  const text = prompt("Escribe un emoji o sticker:", "♡ ✨ 🌷 🦋 💌");
   if (!text) return;
 
-  const design = kind === "cover" ? coverDesign : dayDesign;
+  const design = getDesign(kind);
 
   const obj = {
     id: newId(),
     type: "sticker",
     text,
-    x: 65,
-    y: 18,
+    x: 35,
+    y: 35,
     w: 18,
     h: 18,
     rotation: 0,
-    z: design.objects.length + 1
+    z: nextZ(design)
   };
 
   design.objects.push(obj);
-  activeDesignKind = kind;
-  selectedObjectId = obj.id;
-
-  renderDesign(kind);
   selectObject(obj.id, kind);
 }
 
+function nextZ(design) {
+  return design.objects.reduce((max, obj) => Math.max(max, Number(obj.z) || 1), 0) + 1;
+}
+
 /* =========================
-   AGREGAR FOTOS DEL DISPOSITIVO
+   SUBIR FOTOS DESDE EL EQUIPO
 ========================= */
 
 async function addImages(files, kind) {
   if (!files?.length || !isAdmin) return;
 
-  const design = kind === "cover" ? coverDesign : dayDesign;
+  const design = getDesign(kind);
   const day = kind === "cover" ? 0 : currentDay;
 
   if (kind === "day" && !day) return;
@@ -1079,231 +1053,117 @@ async function addImages(files, kind) {
 
       if (error) throw error;
 
-      const index = design.objects.length;
-
       design.objects.push({
         id: newId(),
         type: "image",
         path,
         url: data.signedUrl,
-        x: 8 + (index % 3) * 8,
-        y: 10 + (index % 4) * 7,
-        w: 36,
+        x: 25,
+        y: 25,
+        w: 35,
         h: 30,
         rotation: 0,
-        z: index + 1
+        z: nextZ(design)
       });
     }
 
-    activeDesignKind = kind;
-    selectedObjectId = null;
+    const last = design.objects[design.objects.length - 1];
 
-    renderDesign(kind);
-    status.textContent = "Fotos añadidas. Puedes moverlas y guardarlas ♡";
+    if (last) selectObject(last.id, kind);
+    else renderDesign(kind);
+
+    status.textContent = "Foto añadida. Puedes moverla y cambiar su tamaño ♡";
 
   } catch (error) {
     console.error(error);
-    status.textContent =
-      "No se pudieron subir las fotos: " + error.message;
+    status.textContent = "No se pudieron subir las fotos: " + error.message;
   }
 }
 
 /* =========================
-   AGREGAR IMÁGENES DE INTERNET
+   IMÁGENES DE INTERNET
 ========================= */
 
 function addInternetImage(kind) {
   if (!isAdmin) return;
 
-  const url = prompt(
-    "Pega el enlace directo de la imagen de internet:"
-  );
+  const input = $(kind === "cover" ? "coverImageUrl" : "dayImageUrl");
+  const status = $(kind === "cover" ? "coverStatus" : "dayDesignStatus");
+  const rawUrl = input.value.trim();
 
-  if (!url) return;
+  if (!rawUrl) {
+    status.textContent = "Primero pega el enlace de la imagen.";
+    input.focus();
+    return;
+  }
 
   let parsed;
 
   try {
-    parsed = new URL(url.trim());
+    parsed = new URL(rawUrl);
   } catch {
-    alert("El enlace no parece válido.");
+    status.textContent = "El enlace no parece válido. Revisa que esté completo.";
     return;
   }
 
   if (!["http:", "https:"].includes(parsed.protocol)) {
-    alert("El enlace debe comenzar con https:// o http://");
+    status.textContent = "El enlace debe comenzar con https:// o http://";
     return;
   }
 
-  const design = kind === "cover" ? coverDesign : dayDesign;
-
-  const obj = {
-    id: newId(),
-    type: "image",
-    src: parsed.href,
-    x: 20,
-    y: 20,
-    w: 36,
-    h: 30,
-    rotation: 0,
-    z: design.objects.length + 1
-  };
-
+  const design = getDesign(kind);
   const testImage = new Image();
 
+  status.textContent = "Comprobando la imagen... ♡";
+
   testImage.onload = () => {
+    const obj = {
+      id: newId(),
+      type: "image",
+      src: parsed.href,
+      x: 25,
+      y: 25,
+      w: 35,
+      h: 30,
+      rotation: 0,
+      z: nextZ(design)
+    };
+
     design.objects.push(obj);
-    activeDesignKind = kind;
-    selectedObjectId = obj.id;
+    input.value = "";
 
-    renderDesign(kind);
     selectObject(obj.id, kind);
-
-    $(kind === "cover" ? "coverStatus" : "dayDesignStatus")
-      .textContent = "Imagen añadida. Recuerda guardar el diseño ♡";
+    status.textContent = "¡Imagen agregada! Recuerda guardar el diseño ♡";
   };
 
   testImage.onerror = () => {
-    alert(
-      "No se pudo mostrar esta imagen. Prueba con un enlace directo a un archivo de imagen. Algunos sitios bloquean que sus imágenes se muestren fuera de su página."
-    );
+    status.textContent =
+      "No se pudo cargar. Necesitas el enlace directo de la imagen, no el enlace de la página donde aparece. También puede ser que esa página bloquee imágenes externas.";
   };
 
   testImage.src = parsed.href;
 }
 
 /* =========================
-   GUARDAR DISEÑOS EN SUPABASE
-========================= */
-
-async function saveDesign(kind) {
-  if (!isAdmin) return;
-
-  const design = kind === "cover" ? coverDesign : dayDesign;
-  const day = kind === "cover" ? 0 : currentDay;
-
-  const status = $(
-    kind === "cover" ? "coverStatus" : "dayDesignStatus"
-  );
-
-  if (day === null || day === undefined) {
-    status.textContent = "Abre primero un día del calendario.";
-    return;
-  }
-
-  status.textContent = "Guardando diseño... ♡";
-
-  try {
-    const cleanObjects = design.objects.map(obj => {
-      const copy = { ...obj };
-
-      // No guardar enlaces temporales firmados.
-      delete copy.url;
-
-      return copy;
-    });
-
-    const clean = {
-      background: design.background || "#fffaf9",
-      objects: cleanObjects
-    };
-
-    if (kind === "cover") {
-      clean.eyebrow = coverDesign.eyebrow;
-      clean.title = coverDesign.title;
-      clean.subtitle = coverDesign.subtitle;
-      clean.titleFont = coverDesign.titleFont;
-      clean.titleSize = coverDesign.titleSize;
-      clean.titleColor = coverDesign.titleColor;
-    }
-
-    const { error } = await db
-      .from("disenos_calendario")
-      .upsert({
-        dia,
-        elementos: clean,
-        actualizado_en: new Date().toISOString()
-      }, { onConflict: "dia" });
-
-    if (error) throw error;
-
-    status.textContent = "¡Diseño guardado correctamente! ♡";
-
-  } catch (error) {
-    console.error(error);
-    status.textContent =
-      "No se pudo guardar el diseño: " + error.message;
-  }
-}
-
-async function refreshDesignUrls(kind) {
-  const design = kind === "cover" ? coverDesign : dayDesign;
-
-  for (const obj of design.objects) {
-    if (obj.type === "image" && obj.path) {
-      const { data, error } = await db.storage
-        .from("disenos")
-        .createSignedUrl(obj.path, 3600);
-
-      if (!error && data?.signedUrl) {
-        obj.url = data.signedUrl;
-      }
-    }
-  }
-}
-
-/* =========================
-   BOTONES DE PORTADA
-========================= */
-
-$("coverAddText").addEventListener("click", () => addText("cover"));
-$("coverAddSticker").addEventListener("click", () => addSticker("cover"));
-$("coverAddInternet").addEventListener("click", () => addInternetImage("cover"));
-
-$("coverImages").addEventListener("change", event => {
-  addImages(event.target.files, "cover");
-  event.target.value = "";
-});
-
-$("saveCoverDesign").addEventListener("click", () => {
-  saveDesign("cover");
-});
-
-$("coverBg").addEventListener("input", event => {
-  coverDesign.background = event.target.value;
-  renderDesign("cover");
-});
-
-/* =========================
-   BOTONES DE CADA DÍA
-========================= */
-
-$("dayAddText").addEventListener("click", () => addText("day"));
-$("dayAddSticker").addEventListener("click", () => addSticker("day"));
-$("dayAddInternet").addEventListener("click", () => addInternetImage("day"));
-
-$("dayImages").addEventListener("change", event => {
-  addImages(event.target.files, "day");
-  event.target.value = "";
-});
-
-$("saveDayDesign").addEventListener("click", () => {
-  saveDesign("day");
-});
-
-$("dayBg").addEventListener("input", event => {
-  dayDesign.background = event.target.value;
-  renderDesign("day");
-});
-
-/* =========================
-   CONTROLES DEL ELEMENTO SELECCIONADO
+   CONTROLES DEL OBJETO
 ========================= */
 
 function getSelectedObject() {
-  const design = activeDesign();
-  return design.objects.find(obj => obj.id === selectedObjectId);
+  if (!selectedObjectId) return null;
+
+  return getDesign(activeDesignKind).objects.find(
+    obj => obj.id === selectedObjectId
+  ) || null;
 }
+
+$("objectText").addEventListener("input", event => {
+  const obj = getSelectedObject();
+
+  if (obj && (obj.type === "text" || obj.type === "sticker")) {
+    obj.text = event.target.value;
+    renderDesign(activeDesignKind);
+  }
+});
 
 $("objectFont").addEventListener("change", event => {
   const obj = getSelectedObject();
@@ -1341,6 +1201,28 @@ $("objectRotation").addEventListener("input", event => {
   }
 });
 
+$("bringForward").addEventListener("click", () => {
+  const obj = getSelectedObject();
+  if (!obj) return;
+
+  obj.z = nextZ(activeDesign());
+  renderDesign(activeDesignKind);
+});
+
+$("sendBackward").addEventListener("click", () => {
+  const obj = getSelectedObject();
+  if (!obj) return;
+
+  obj.z = 0;
+  activeDesign().objects
+    .filter(item => item.id !== obj.id)
+    .forEach((item, index) => {
+      item.z = index + 1;
+    });
+
+  renderDesign(activeDesignKind);
+});
+
 $("deleteObject").addEventListener("click", () => {
   const design = activeDesign();
 
@@ -1350,7 +1232,136 @@ $("deleteObject").addEventListener("click", () => {
 
   selectedObjectId = null;
   renderDesign(activeDesignKind);
-  $("objectControls").hidden = true;
+});
+
+/* =========================
+   GUARDAR DISEÑOS
+========================= */
+
+async function saveDesign(kind) {
+  if (!isAdmin) return;
+
+  const design = getDesign(kind);
+  const day = kind === "cover" ? 0 : currentDay;
+  const status = $(kind === "cover" ? "coverStatus" : "dayDesignStatus");
+  const button = $(kind === "cover" ? "saveCoverDesign" : "saveDayDesign");
+
+  if (day === null || day === undefined) {
+    status.textContent = "Abre primero una sorpresa del calendario.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Guardando diseño... ♡";
+
+  try {
+    const cleanObjects = design.objects.map(obj => {
+      const copy = { ...obj };
+      delete copy.url;
+      return copy;
+    });
+
+    const clean = {
+      background: design.background || "#fffaf9",
+      objects: cleanObjects
+    };
+
+    if (kind === "cover") {
+      clean.eyebrow = coverDesign.eyebrow;
+      clean.title = coverDesign.title;
+      clean.subtitle = coverDesign.subtitle;
+      clean.titleFont = coverDesign.titleFont;
+      clean.titleSize = coverDesign.titleSize;
+      clean.titleColor = coverDesign.titleColor;
+    }
+
+    const { data, error } = await db
+      .from("disenos_calendario")
+      .upsert({
+        dia: day,
+        elementos: clean,
+        actualizado_en: new Date().toISOString()
+      }, { onConflict: "dia" })
+      .select("dia, elementos")
+      .single();
+
+    if (error) throw error;
+
+    // Comprobar que Supabase devolvió el diseño guardado.
+    if (!data || Number(data.dia) !== Number(day)) {
+      throw new Error("Supabase no confirmó el guardado del diseño.");
+    }
+
+    status.textContent = "¡Diseño guardado correctamente! ♡";
+
+  } catch (error) {
+    console.error("Error guardando diseño:", error);
+    status.textContent = "No se pudo guardar: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+/* =========================
+   RECUPERAR ENLACES DE FOTOS SUBIDAS
+========================= */
+
+async function refreshDesignUrls(kind) {
+  const design = getDesign(kind);
+
+  for (const obj of design.objects) {
+    if (obj.type === "image" && obj.path) {
+      const { data, error } = await db.storage
+        .from("disenos")
+        .createSignedUrl(obj.path, 3600);
+
+      if (!error && data?.signedUrl) {
+        obj.url = data.signedUrl;
+      } else {
+        console.warn("No se pudo recuperar la foto:", obj.path, error);
+      }
+    }
+  }
+}
+
+/* =========================
+   BOTONES DE PORTADA
+========================= */
+
+$("coverAddText").addEventListener("click", () => addText("cover"));
+$("coverAddSticker").addEventListener("click", () => addSticker("cover"));
+$("coverAddInternet").addEventListener("click", () => addInternetImage("cover"));
+
+$("coverImages").addEventListener("change", event => {
+  addImages(event.target.files, "cover");
+  event.target.value = "";
+});
+
+$("saveCoverDesign").addEventListener("click", () => saveDesign("cover"));
+
+$("coverBg").addEventListener("input", event => {
+  coverDesign.background = event.target.value;
+  renderDesign("cover");
+});
+
+/* =========================
+   BOTONES DE CADA DÍA
+========================= */
+
+$("dayAddText").addEventListener("click", () => addText("day"));
+$("dayAddSticker").addEventListener("click", () => addSticker("day"));
+$("dayAddInternet").addEventListener("click", () => addInternetImage("day"));
+
+$("dayImages").addEventListener("change", event => {
+  addImages(event.target.files, "day");
+  event.target.value = "";
+});
+
+$("saveDayDesign").addEventListener("click", () => saveDesign("day"));
+
+$("dayBg").addEventListener("input", event => {
+  dayDesign.background = event.target.value;
+  renderDesign("day");
 });
 
 /* =========================
@@ -1372,7 +1383,7 @@ dayStage.addEventListener("click", event => {
 });
 
 /* =========================
-   PERSONALIZACIÓN DE COLORES
+   PERSONALIZAR COLORES GENERALES
 ========================= */
 
 const colorSettings = [
