@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -131,7 +132,7 @@
       </section>
 
       <div id="musicPlayer" class="music-player" hidden>
-        <p>♪ Una canción para acompañar este recuerdo ♡</p>
+        <p>♪ Un audio especial para acompañar este recuerdo ♡</p>
         <audio id="musicAudio" controls></audio>
       </div>
 
@@ -144,17 +145,18 @@
         <label for="giftMessage">Tu cartita o mensaje</label>
         <textarea id="giftMessage" rows="5" placeholder="Quiero decirte que..."></textarea>
 
-        <label for="giftFile">Foto, vídeo o audio principal</label>
-        <input id="giftFile" type="file" accept="image/*,video/*,audio/*">
-        <p class="hint">Este campo conserva el archivo principal de tu sorpresa.</p>
+        <label for="giftFile">Foto o vídeo principal</label>
+        <input id="giftFile" type="file" accept="image/*,video/*">
+        <p class="hint">Aquí puedes subir el video o la fotografía principal de este día.</p>
 
-        <label for="musicFile">Canción especial de esta sorpresa ♡</label>
+        <label for="musicFile">Audio adicional de esta sorpresa ♡</label>
         <input id="musicFile" type="file" accept="audio/*">
+        <p class="hint">Puedes subir una canción, una grabación de voz o cualquier audio. Se reproducirá por separado del video.</p>
 
-        <label for="musicStart">Empezar canción desde (mm:ss)</label>
+        <label for="musicStart">Empezar audio desde (mm:ss)</label>
         <input id="musicStart" type="text" value="00:00" placeholder="00:00">
 
-        <label for="musicEnd">Terminar canción en (mm:ss, opcional)</label>
+        <label for="musicEnd">Terminar audio en (mm:ss, opcional)</label>
         <input id="musicEnd" type="text" placeholder="Déjalo vacío para reproducir hasta el final">
 
         <div class="day-design-editor">
