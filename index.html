@@ -52,27 +52,29 @@
 
       <section class="design-admin">
         <h3>Diseña la portada ♡</h3>
-        <p class="hint">Puedes cambiar los textos, elegir sus fuentes y decorar libremente. Arrastra los elementos para acomodarlos.</p>
+        <p class="hint">Edita los textos de la portada y después agrega fotos, frases y adornos. Selecciona cada elemento para moverlo y cambiar su tamaño.</p>
 
         <div class="cover-fields">
           <label for="coverEyebrowInput">Texto pequeño de arriba</label>
-          <input id="coverEyebrowInput" type="text" value="UN REGALO HECHO CON AMOR">
+          <input id="coverEyebrowInput" type="text">
 
           <label for="coverTitleInput">Título principal</label>
-          <textarea id="coverTitleInput" rows="2">Un pedazo de nuestra
-historia</textarea>
+          <textarea id="coverTitleInput" rows="2"></textarea>
 
           <label for="coverSubtitleInput">Frase de abajo</label>
-          <textarea id="coverSubtitleInput" rows="2">24 días, 24 recuerdos y un millón de razones para amarte.</textarea>
+          <textarea id="coverSubtitleInput" rows="2"></textarea>
 
           <label for="coverFont">Fuente del título</label>
           <select id="coverFont">
-            <option value="'Playfair Display', serif">Elegante</option>
-            <option value="'DM Sans', sans-serif">Moderna</option>
-            <option value="Georgia, serif">Clásica</option>
-            <option value="'Courier New', monospace">Máquina de escribir</option>
-            <option value="cursive">Manuscrita</option>
-            <option value="Arial, sans-serif">Sencilla</option>
+            <option value="'Playfair Display', serif">Playfair Display</option>
+            <option value="'DM Sans', sans-serif">DM Sans</option>
+            <option value="'Cormorant Garamond', serif">Cormorant Garamond</option>
+            <option value="'Great Vibes', cursive">Great Vibes</option>
+            <option value="'Lora', serif">Lora</option>
+            <option value="'Montserrat', sans-serif">Montserrat</option>
+            <option value="'Caveat', cursive">Caveat</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="Arial, sans-serif">Arial</option>
           </select>
 
           <label for="coverTitleSize">Tamaño del título</label>
@@ -83,13 +85,17 @@ historia</textarea>
         </div>
 
         <div class="design-toolbar">
-          <button type="button" id="coverAddText">＋ Texto</button>
-          <label class="file-button">＋ Fotos<input id="coverImages" type="file" accept="image/*" multiple></label>
+          <button type="button" id="coverAddText">＋ Agregar texto</button>
+          <label class="file-button">＋ Subir fotos<input id="coverImages" type="file" accept="image/*" multiple></label>
           <button type="button" id="coverAddSticker">♡ Sticker</button>
-          <button type="button" id="coverAddInternet">＋ Imagen de internet</button>
+          <div class="url-add">
+            <input id="coverImageUrl" type="url" placeholder="Pega aquí el enlace de una imagen">
+            <button type="button" id="coverAddInternet">Agregar imagen</button>
+          </div>
           <label class="inline-color">Fondo <input type="color" id="coverBg" value="#fff0f3"></label>
           <button type="button" id="saveCoverDesign" class="save-button">Guardar portada ♡</button>
         </div>
+
         <p id="coverStatus" class="status" role="status"></p>
       </section>
     </section>
@@ -153,32 +159,42 @@ historia</textarea>
 
         <div class="day-design-editor">
           <h3>Decora esta sorpresa ✨</h3>
-          <p class="hint">Agrega fotos, frases y stickers. Arrástralos libremente, cambia su tamaño y gíralos. No se mostrarán espacios vacíos cuando tu novio abra la sorpresa.</p>
+          <p class="hint">Agrega textos, fotos y stickers. Selecciona un elemento y arrástralo. Usa los círculos de las esquinas para cambiar su tamaño.</p>
 
           <div class="design-toolbar">
-            <button type="button" id="dayAddText">＋ Texto</button>
-            <label class="file-button">＋ Fotos<input id="dayImages" type="file" accept="image/*" multiple></label>
+            <button type="button" id="dayAddText">＋ Agregar texto</button>
+            <label class="file-button">＋ Subir fotos<input id="dayImages" type="file" accept="image/*" multiple></label>
             <button type="button" id="dayAddSticker">♡ Sticker</button>
-            <button type="button" id="dayAddInternet">＋ Imagen de internet</button>
+            <div class="url-add">
+              <input id="dayImageUrl" type="url" placeholder="Pega aquí el enlace de una imagen">
+              <button type="button" id="dayAddInternet">Agregar imagen</button>
+            </div>
             <label class="inline-color">Fondo <input type="color" id="dayBg" value="#fffaf9"></label>
             <button type="button" id="saveDayDesign" class="save-button">Guardar diseño ♡</button>
           </div>
 
           <div class="object-controls" id="objectControls" hidden>
-            <label>Fuente
+            <label>Texto del elemento
+              <input id="objectText" type="text" placeholder="Escribe tu frase">
+            </label>
+            <label>Tipografía
               <select id="objectFont">
-                <option value="'Playfair Display', serif">Elegante</option>
-                <option value="'DM Sans', sans-serif">Moderna</option>
-                <option value="Georgia, serif">Clásica</option>
-                <option value="'Courier New', monospace">Máquina de escribir</option>
-                <option value="cursive">Manuscrita</option>
-                <option value="Arial, sans-serif">Sencilla</option>
+                <option value="'Playfair Display', serif">Playfair Display</option>
+                <option value="'DM Sans', sans-serif">DM Sans</option>
+                <option value="'Cormorant Garamond', serif">Cormorant Garamond</option>
+                <option value="'Great Vibes', cursive">Great Vibes</option>
+                <option value="'Lora', serif">Lora</option>
+                <option value="'Montserrat', sans-serif">Montserrat</option>
+                <option value="'Caveat', cursive">Caveat</option>
+                <option value="Georgia, serif">Georgia</option>
+                <option value="Arial, sans-serif">Arial</option>
               </select>
             </label>
-
             <label>Color <input type="color" id="objectColor" value="#bd687e"></label>
-            <label>Tamaño <input type="range" id="objectSize" min="12" max="100" value="28"></label>
+            <label>Tamaño de letra <input type="range" id="objectSize" min="10" max="120" value="28"></label>
             <label>Giro <input type="range" id="objectRotation" min="-180" max="180" value="0"></label>
+            <button type="button" id="bringForward">Traer adelante</button>
+            <button type="button" id="sendBackward">Enviar atrás</button>
             <button type="button" id="deleteObject" class="delete-button">Eliminar seleccionado</button>
           </div>
 
