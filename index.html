@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,23 +6,20 @@
   <title>Nuestro Calendario de Adviento ♡</title>
   <link rel="stylesheet" href="./style.css">
 </head>
-
 <body>
   <div class="page">
     <header class="hero">
-      <span class="heart">♡</span>
-      <p class="eyebrow">UN REGALO HECHO CON AMOR</p>
-      <h1>Un pedazo de<br>nuestra historia</h1>
-      <p class="subtitle">
-        24 días, 24 recuerdos y un millón de razones para amarte.
-      </p>
-      <div class="decoration">♡ ✧ ♡ ✧ ♡</div>
+      <div id="coverStage" class="cover-stage">
+        <span class="heart">♡</span>
+        <p class="eyebrow">UN REGALO HECHO CON AMOR</p>
+        <h1>Un pedazo de<br>nuestra historia</h1>
+        <p class="subtitle">24 días, 24 recuerdos y un millón de razones para amarte.</p>
+        <div class="decoration">♡ ✧ ♡ ✧ ♡</div>
+      </div>
     </header>
 
     <div class="admin-access">
-      <button type="button" id="adminAccessButton">
-        Acceso de administración
-      </button>
+      <button type="button" id="adminAccessButton">Acceso de administración</button>
     </div>
 
     <section id="loginPanel" hidden>
@@ -31,10 +27,8 @@
       <form id="loginForm">
         <label for="adminEmail">Correo electrónico</label>
         <input id="adminEmail" type="email" required>
-
         <label for="adminPassword">Contraseña</label>
         <input id="adminPassword" type="password" required>
-
         <button type="submit">Iniciar sesión</button>
         <p id="loginStatus" role="status"></p>
       </form>
@@ -42,46 +36,36 @@
 
     <section id="adminPanel" hidden>
       <h2>Panel de administración ♡</h2>
-      <p>¡Hola! Aquí puedes preparar tus sorpresas.</p>
-
-      <button type="button" id="adminLogoutButton">
-        Cerrar sesión
-      </button>
+      <p>¡Hola! Aquí puedes preparar tus sorpresas y decorar nuestro calendario.</p>
+      <button type="button" id="adminLogoutButton">Cerrar sesión</button>
 
       <section class="customizer">
-        <h2>Personaliza nuestro calendario 🎨</h2>
-
+        <h2>Personaliza los colores 🎨</h2>
         <div class="color-controls">
-          <label>Fondo
-            <input type="color" id="bgColor" value="#fff0f3">
-          </label>
-
-          <label>Ventanas
-            <input type="color" id="cardColor" value="#f7cbd4">
-          </label>
-
-          <label>Detalles
-            <input type="color" id="accentColor" value="#bd687e">
-          </label>
-
-          <label>Texto
-            <input type="color" id="textColor" value="#613d49">
-          </label>
+          <label>Fondo <input type="color" id="bgColor" value="#fff0f3"></label>
+          <label>Ventanas <input type="color" id="cardColor" value="#f7cbd4"></label>
+          <label>Detalles <input type="color" id="accentColor" value="#bd687e"></label>
+          <label>Texto <input type="color" id="textColor" value="#613d49"></label>
         </div>
+      </section>
+
+      <section class="design-admin">
+        <h3>Diseña la portada ♡</h3>
+        <p class="hint">Agrega fotos, frases y decoraciones a la portada. Arrastra los elementos para acomodarlos.</p>
+        <div class="design-toolbar" id="coverToolbar">
+          <button type="button" id="coverAddText">＋ Texto</button>
+          <label class="file-button">＋ Fotos<input id="coverImages" type="file" accept="image/*" multiple></label>
+          <button type="button" id="coverAddSticker">♡ Sticker</button>
+          <label class="inline-color">Fondo <input type="color" id="coverBg" value="#fff0f3"></label>
+          <button type="button" id="saveCoverDesign" class="save-button">Guardar portada ♡</button>
+        </div>
+        <p id="coverStatus" class="status" role="status"></p>
       </section>
     </section>
 
     <main>
-      <div class="calendar-heading">
-        <span>✧</span>
-        <h2>Nuestros 24 regalitos</h2>
-        <span>✧</span>
-      </div>
-
-      <p class="instruction">
-        Toca cada ventanita para descubrir una sorpresa ♡
-      </p>
-
+      <div class="calendar-heading"><span>✧</span><h2>Nuestros 24 regalitos</h2><span>✧</span></div>
+      <p class="instruction">Toca cada ventanita para descubrir una sorpresa ♡</p>
       <div id="calendar" class="calendar"></div>
       <p id="calendarStatus" role="status"></p>
     </main>
@@ -94,76 +78,70 @@
 
   <div id="modal" class="modal" aria-hidden="true">
     <div class="modal-content">
-      <button id="closeModal" class="close" type="button">×</button>
-
+      <button id="closeModal" class="close" type="button" aria-label="Cerrar">×</button>
       <p class="eyebrow">UN REGALITO PARA TI ♡</p>
       <h2 id="modalDay">Día 1</h2>
 
-      <div id="preview" class="preview">
-        <span>♡ Tu sorpresa aparecerá aquí ♡</span>
-      </div>
+      <div id="preview" class="preview"><span>♡ Tu sorpresa aparecerá aquí ♡</span></div>
 
       <section id="viewerGift" hidden>
         <h3 id="viewTitle"></h3>
         <p id="viewMessage"></p>
       </section>
 
-      <div id="musicPlayer" hidden>
+      <section id="dayDesignSection" class="day-design-section">
+        <div id="dayDesignStage" class="day-design-stage" aria-label="Diseño de la sorpresa"></div>
+      </section>
+
+      <div id="musicPlayer" class="music-player" hidden>
         <p>♪ Una canción para acompañar este recuerdo ♡</p>
         <audio id="musicAudio" controls></audio>
       </div>
 
       <section id="adminEditor" hidden>
+        <h3>Editar esta sorpresa ♡</h3>
         <label for="giftTitle">Título de tu sorpresa</label>
-        <input id="giftTitle" type="text"
-          placeholder="Un recuerdo especial...">
-
+        <input id="giftTitle" type="text" placeholder="Un recuerdo especial...">
         <label for="giftMessage">Tu cartita o mensaje</label>
-        <textarea id="giftMessage" rows="5"
-          placeholder="Quiero decirte que..."></textarea>
+        <textarea id="giftMessage" rows="5" placeholder="Quiero decirte que..."></textarea>
 
-        <label for="giftFile">Sube una foto, vídeo o audio</label>
-        <input id="giftFile" type="file"
-          accept="image/*,video/*,audio/*">
+        <label for="giftFile">Foto, vídeo o audio principal</label>
+        <input id="giftFile" type="file" accept="image/*,video/*,audio/*">
+        <p class="hint">Este campo conserva el archivo principal que ya usabas.</p>
 
         <label for="musicFile">Canción especial de esta sorpresa ♡</label>
         <input id="musicFile" type="file" accept="audio/*">
+        <label for="musicStart">Empezar canción desde (mm:ss)</label>
+        <input id="musicStart" type="text" value="00:00" placeholder="00:00">
+        <label for="musicEnd">Terminar canción en (mm:ss, opcional)</label>
+        <input id="musicEnd" type="text" placeholder="Déjalo vacío para reproducir hasta el final">
 
-        <p class="hint">
-          Opcional: elige una canción para acompañar esta cartita.
-        </p>
+        <div class="day-design-editor">
+          <h3>Diseña esta ventanita como un mini Canva ✨</h3>
+          <p class="hint">Agrega varias fotos, textos y stickers. Selecciona un elemento para moverlo, cambiar su tamaño, color o inclinación.</p>
+          <div class="design-toolbar">
+            <button type="button" id="dayAddText">＋ Texto</button>
+            <label class="file-button">＋ Fotos<input id="dayImages" type="file" accept="image/*" multiple></label>
+            <button type="button" id="dayAddSticker">♡ Sticker</button>
+            <label class="inline-color">Fondo <input type="color" id="dayBg" value="#fffaf9"></label>
+            <button type="button" id="saveDayDesign" class="save-button">Guardar diseño ♡</button>
+          </div>
+          <div class="object-controls" id="objectControls" hidden>
+            <label>Color <input type="color" id="objectColor" value="#bd687e"></label>
+            <label>Tamaño <input type="range" id="objectSize" min="12" max="90" value="28"></label>
+            <label>Giro <input type="range" id="objectRotation" min="-180" max="180" value="0"></label>
+            <button type="button" id="deleteObject" class="delete-button">Eliminar seleccionado</button>
+          </div>
+          <p id="dayDesignStatus" class="status" role="status"></p>
+        </div>
 
-        <label for="musicStart">
-          ¿Desde dónde comienza la canción? (minutos:segundos)
-        </label>
-        <input id="musicStart" type="text"
-          value="00:00" placeholder="01:15">
-
-        <label for="musicEnd">
-          ¿En dónde termina la canción? (minutos:segundos)
-        </label>
-        <input id="musicEnd" type="text"
-          placeholder="01:45">
-
-        <p class="hint">
-          Ejemplo: comienza en 01:15 y termina en 01:45.
-          Si dejas el final vacío, se reproducirá completa.
-        </p>
-
-        <p class="hint">
-          Puedes añadir un archivo por sorpresa.
-        </p>
-
-        <button id="saveGift" class="save-button" type="button">
-          Guardar mi sorpresa ♡
-        </button>
+        <button id="saveGift" class="save-button" type="button">Guardar mi sorpresa ♡</button>
       </section>
-
       <p id="saveStatus" class="status" role="status"></p>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./script.js?v=3"></script>
+  <script src="./script.js"></script>
 </body>
 </html>
