@@ -43,22 +43,27 @@
     <section id="adminPanel" hidden>
       <h2>Panel de administración ♡</h2>
       <p>¡Hola! Aquí puedes preparar tus sorpresas.</p>
+
       <button type="button" id="adminLogoutButton">
         Cerrar sesión
       </button>
 
       <section class="customizer">
         <h2>Personaliza nuestro calendario 🎨</h2>
+
         <div class="color-controls">
           <label>Fondo
             <input type="color" id="bgColor" value="#fff0f3">
           </label>
+
           <label>Ventanas
             <input type="color" id="cardColor" value="#f7cbd4">
           </label>
+
           <label>Detalles
             <input type="color" id="accentColor" value="#bd687e">
           </label>
+
           <label>Texto
             <input type="color" id="textColor" value="#613d49">
           </label>
@@ -87,9 +92,10 @@
     </footer>
   </div>
 
-  <div id="modal" class="modal">
+  <div id="modal" class="modal" aria-hidden="true">
     <div class="modal-content">
       <button id="closeModal" class="close" type="button">×</button>
+
       <p class="eyebrow">UN REGALITO PARA TI ♡</p>
       <h2 id="modalDay">Día 1</h2>
 
@@ -97,16 +103,15 @@
         <span>♡ Tu sorpresa aparecerá aquí ♡</span>
       </div>
 
-    <section id="viewerGift" hidden>
-  <h3 id="viewTitle"></h3>
-  <p id="viewMessage"></p>
+      <section id="viewerGift" hidden>
+        <h3 id="viewTitle"></h3>
+        <p id="viewMessage"></p>
+      </section>
 
-  <div id="musicPlayer" hidden>
-    <p>♪ Una canción para acompañar este recuerdo ♡</p>
-    <audio id="musicAudio" controls></audio>
-  </div>
-</section>
-  
+      <div id="musicPlayer" hidden>
+        <p>♪ Una canción para acompañar este recuerdo ♡</p>
+        <audio id="musicAudio" controls></audio>
+      </div>
 
       <section id="adminEditor" hidden>
         <label for="giftTitle">Título de tu sorpresa</label>
@@ -121,9 +126,29 @@
         <input id="giftFile" type="file"
           accept="image/*,video/*,audio/*">
 
-<label for="musicFile">Canción especial de esta sorpresa ♡</label>
-<input id="musicFile" type="file" accept="audio/*">
-<p class="hint">Opcional: elige una canción para acompañar esta cartita.</p>
+        <label for="musicFile">Canción especial de esta sorpresa ♡</label>
+        <input id="musicFile" type="file" accept="audio/*">
+
+        <p class="hint">
+          Opcional: elige una canción para acompañar esta cartita.
+        </p>
+
+        <label for="musicStart">
+          ¿Desde dónde comienza la canción? (minutos:segundos)
+        </label>
+        <input id="musicStart" type="text"
+          value="00:00" placeholder="01:15">
+
+        <label for="musicEnd">
+          ¿En dónde termina la canción? (minutos:segundos)
+        </label>
+        <input id="musicEnd" type="text"
+          placeholder="01:45">
+
+        <p class="hint">
+          Ejemplo: comienza en 01:15 y termina en 01:45.
+          Si dejas el final vacío, se reproducirá completa.
+        </p>
 
         <p class="hint">
           Puedes añadir un archivo por sorpresa.
@@ -139,6 +164,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./script.js"></script>
+  <script src="./script.js?v=3"></script>
 </body>
 </html>
