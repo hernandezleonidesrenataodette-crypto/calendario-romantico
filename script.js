@@ -72,8 +72,13 @@ function updateAdminView() {
   loginPanel.hidden = true;
 }
 
+
 function createCalendar() {
   calendar.innerHTML = "";
+
+  const now = new Date();
+  const todayString =
+    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   for (let day = 1; day <= 24; day++) {
     const button = document.createElement("button");
@@ -87,10 +92,15 @@ function createCalendar() {
 
     const gift = gifts[day];
 
-    if (!gift && !isAdmin) {
+    const unlocked =
+      gift &&
+      gift.fecha_desbloqueo &&
+      gift.fecha_desbloqueo <= todayString;
+
+    if (!gift || (!isAdmin && !unlocked)) {
       button.disabled = true;
       button.title = "Esta sorpresa todavía no está disponible";
-    } else if (gift) {
+    } else {
       button.classList.add("has-gift");
       button.addEventListener("click", () => openGift(day));
     }
@@ -99,7 +109,6 @@ function createCalendar() {
   }
 }
 
-adminAccessButton.addEventListener("click", () => {
   loginPanel.hidden = !loginPanel.hidden;
 });
 
