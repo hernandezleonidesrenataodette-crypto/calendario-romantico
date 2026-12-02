@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://mfmmeoficnklbozlopyq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_EpQ7jywjnQlIUtGvPvtxNw_e8tSf77m";
 const ADMIN_UID = "f2caad89-0a5e-473b-819c-3fd4d2829147";
@@ -118,6 +117,16 @@ function getDesign(kind) {
 function getStage(kind) {
   return kind === "cover" ? coverStage : dayStage;
 }
+
+// Los mismos controles sirven para la portada y para cada sorpresa.
+function moveObjectControls(kind) {
+  const controls = $("objectControls");
+  const host = $(kind === "cover" ? "coverObjectControlsHost" : "dayObjectControlsHost");
+  if (host && controls && controls.parentElement !== host) host.appendChild(controls);
+}
+
+// Crear el panel de edición compartido para portada y sorpresas.
+$("coverObjectControlsHost").innerHTML = '<div class="object-controls" id="objectControls" hidden>\n  <label>Texto del elemento\n    <input id="objectText" type="text" placeholder="Escribe tu frase">\n  </label>\n  <label>Tipografía\n    <select id="objectFont">\n      <option value="\'Playfair Display\', serif">Playfair Display</option>\n      <option value="\'DM Sans\', sans-serif">DM Sans</option>\n      <option value="\'Cormorant Garamond\', serif">Cormorant Garamond</option>\n      <option value="\'Great Vibes\', cursive">Great Vibes</option>\n      <option value="\'Lora\', serif">Lora</option>\n      <option value="\'Montserrat\', sans-serif">Montserrat</option>\n      <option value="\'Caveat\', cursive">Caveat</option>\n      <option value="Georgia, serif">Georgia</option>\n      <option value="Arial, sans-serif">Arial</option>\n    </select>\n  </label>\n  <label>Color <input type="color" id="objectColor" value="#bd687e"></label>\n  <label>Tamaño de letra <input type="range" id="objectSize" min="10" max="160" value="28"></label>\n  <label>Giro <input type="range" id="objectRotation" min="-180" max="180" value="0"></label>\n  <button type="button" id="bringForward">Traer adelante</button>\n  <button type="button" id="sendBackward">Enviar atrás</button>\n  <button type="button" id="deleteObject" class="delete-button">Eliminar seleccionado</button>\n</div>';
 
 /* =========================
    ACCESO Y CALENDARIO
@@ -414,6 +423,7 @@ function closeGift() {
   currentDay = null;
   selectedObjectId = null;
   $("objectControls").hidden = true;
+  moveObjectControls("cover");
 }
 
 closeModal.addEventListener("click", closeGift);
@@ -692,6 +702,7 @@ $("coverTitleColor").addEventListener("input", event => {
 async function loadDesign(day, kind) {
   activeDesignKind = kind;
   selectedObjectId = null;
+  moveObjectControls(kind);
 
   if (kind === "cover") coverDesign = defaultCover();
   else dayDesign = defaultDay();
@@ -749,6 +760,7 @@ async function loadDesign(day, kind) {
 ========================= */
 
 function renderDesign(kind) {
+  moveObjectControls(kind);
   const stage = getStage(kind);
   const design = getDesign(kind);
 
@@ -787,6 +799,7 @@ function renderDesign(kind) {
       const span = document.createElement("span");
       span.className = "sticker";
       span.textContent = obj.text || "♡";
+      span.style.fontSize = (obj.fontSize || 52) + "px";
       element.appendChild(span);
 
     } else {
@@ -859,7 +872,7 @@ function updateObjectControls() {
   $("objectText").disabled = obj.type === "image";
   $("objectFont").disabled = obj.type !== "text";
   $("objectColor").disabled = obj.type !== "text";
-  $("objectSize").disabled = obj.type !== "text";
+  $("objectSize").disabled = !["text", "sticker"].includes(obj.type);
 }
 
 /* =========================
@@ -955,14 +968,24 @@ function onPointerMove(event) {
     }
   }
 
-  renderDesign(dragState.kind);
+  const stage = getStage(dragState.kind);
+  const element = Array.from(stage.querySelectorAll(".design-object"))
+    .find(node => node.dataset.id === obj.id);
+  if (element) {
+    element.style.left = obj.x + "%";
+    element.style.top = obj.y + "%";
+    element.style.width = obj.w + "%";
+    element.style.height = obj.h + "%";
+  }
 }
 
 function endPointer() {
+  const completed = dragState;
   dragState = null;
   window.removeEventListener("pointermove", onPointerMove);
   window.removeEventListener("pointerup", endPointer);
   window.removeEventListener("pointercancel", endPointer);
+  if (completed) renderDesign(completed.kind);
 }
 
 /* =========================
@@ -995,7 +1018,7 @@ function addText(kind) {
 }
 
 function addSticker(kind) {
-  const text = prompt("Escribe un emoji o sticker:", "♡ ✨ 🌷 🦋 💌");
+  const text = prompt("Escribe un emoji para agregarlo como sticker independiente:", "♡");
   if (!text) return;
 
   const design = getDesign(kind);
@@ -1008,6 +1031,7 @@ function addSticker(kind) {
     y: 35,
     w: 18,
     h: 18,
+    fontSize: 52,
     rotation: 0,
     z: nextZ(design)
   };
@@ -1186,7 +1210,7 @@ $("objectColor").addEventListener("input", event => {
 $("objectSize").addEventListener("input", event => {
   const obj = getSelectedObject();
 
-  if (obj && obj.type === "text") {
+  if (obj && ["text", "sticker"].includes(obj.type)) {
     obj.fontSize = Number(event.target.value);
     renderDesign(activeDesignKind);
   }
@@ -1275,22 +1299,15 @@ async function saveDesign(kind) {
       clean.titleColor = coverDesign.titleColor;
     }
 
-    const { data, error } = await db
+    const { error } = await db
       .from("disenos_calendario")
       .upsert({
         dia: day,
         elementos: clean,
         actualizado_en: new Date().toISOString()
-      }, { onConflict: "dia" })
-      .select("dia, elementos")
-      .single();
+      }, { onConflict: "dia" });
 
     if (error) throw error;
-
-    // Comprobar que Supabase devolvió el diseño guardado.
-    if (!data || Number(data.dia) !== Number(day)) {
-      throw new Error("Supabase no confirmó el guardado del diseño.");
-    }
 
     status.textContent = "¡Diseño guardado correctamente! ♡";
 
