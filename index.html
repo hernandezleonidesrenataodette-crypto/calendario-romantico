@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -11,9 +12,9 @@
     <header class="hero">
       <div id="coverStage" class="cover-stage">
         <span class="heart">♡</span>
-        <p class="eyebrow">UN REGALO HECHO CON AMOR</p>
-        <h1>Un pedazo de<br>nuestra historia</h1>
-        <p class="subtitle">24 días, 24 recuerdos y un millón de razones para amarte.</p>
+        <p id="coverEyebrow" class="eyebrow">UN REGALO HECHO CON AMOR</p>
+        <h1 id="coverTitle">Un pedazo de<br>nuestra historia</h1>
+        <p id="coverSubtitle" class="subtitle">24 días, 24 recuerdos y un millón de razones para amarte.</p>
         <div class="decoration">♡ ✧ ♡ ✧ ♡</div>
       </div>
     </header>
@@ -51,11 +52,41 @@
 
       <section class="design-admin">
         <h3>Diseña la portada ♡</h3>
-        <p class="hint">Agrega fotos, frases y decoraciones a la portada. Arrastra los elementos para acomodarlos.</p>
-        <div class="design-toolbar" id="coverToolbar">
+        <p class="hint">Puedes cambiar los textos, elegir sus fuentes y decorar libremente. Arrastra los elementos para acomodarlos.</p>
+
+        <div class="cover-fields">
+          <label for="coverEyebrowInput">Texto pequeño de arriba</label>
+          <input id="coverEyebrowInput" type="text" value="UN REGALO HECHO CON AMOR">
+
+          <label for="coverTitleInput">Título principal</label>
+          <textarea id="coverTitleInput" rows="2">Un pedazo de nuestra
+historia</textarea>
+
+          <label for="coverSubtitleInput">Frase de abajo</label>
+          <textarea id="coverSubtitleInput" rows="2">24 días, 24 recuerdos y un millón de razones para amarte.</textarea>
+
+          <label for="coverFont">Fuente del título</label>
+          <select id="coverFont">
+            <option value="'Playfair Display', serif">Elegante</option>
+            <option value="'DM Sans', sans-serif">Moderna</option>
+            <option value="Georgia, serif">Clásica</option>
+            <option value="'Courier New', monospace">Máquina de escribir</option>
+            <option value="cursive">Manuscrita</option>
+            <option value="Arial, sans-serif">Sencilla</option>
+          </select>
+
+          <label for="coverTitleSize">Tamaño del título</label>
+          <input id="coverTitleSize" type="range" min="20" max="100" value="66">
+
+          <label for="coverTitleColor">Color del título</label>
+          <input id="coverTitleColor" type="color" value="#613d49">
+        </div>
+
+        <div class="design-toolbar">
           <button type="button" id="coverAddText">＋ Texto</button>
           <label class="file-button">＋ Fotos<input id="coverImages" type="file" accept="image/*" multiple></label>
           <button type="button" id="coverAddSticker">♡ Sticker</button>
+          <button type="button" id="coverAddInternet">＋ Imagen de internet</button>
           <label class="inline-color">Fondo <input type="color" id="coverBg" value="#fff0f3"></label>
           <button type="button" id="saveCoverDesign" class="save-button">Guardar portada ♡</button>
         </div>
@@ -89,7 +120,7 @@
         <p id="viewMessage"></p>
       </section>
 
-      <section id="dayDesignSection" class="day-design-section">
+      <section id="dayDesignSection" class="day-design-section" hidden>
         <div id="dayDesignStage" class="day-design-stage" aria-label="Diseño de la sorpresa"></div>
       </section>
 
@@ -100,43 +131,63 @@
 
       <section id="adminEditor" hidden>
         <h3>Editar esta sorpresa ♡</h3>
+
         <label for="giftTitle">Título de tu sorpresa</label>
         <input id="giftTitle" type="text" placeholder="Un recuerdo especial...">
+
         <label for="giftMessage">Tu cartita o mensaje</label>
         <textarea id="giftMessage" rows="5" placeholder="Quiero decirte que..."></textarea>
 
         <label for="giftFile">Foto, vídeo o audio principal</label>
         <input id="giftFile" type="file" accept="image/*,video/*,audio/*">
-        <p class="hint">Este campo conserva el archivo principal que ya usabas.</p>
+        <p class="hint">Este campo conserva el archivo principal de tu sorpresa.</p>
 
         <label for="musicFile">Canción especial de esta sorpresa ♡</label>
         <input id="musicFile" type="file" accept="audio/*">
+
         <label for="musicStart">Empezar canción desde (mm:ss)</label>
         <input id="musicStart" type="text" value="00:00" placeholder="00:00">
+
         <label for="musicEnd">Terminar canción en (mm:ss, opcional)</label>
         <input id="musicEnd" type="text" placeholder="Déjalo vacío para reproducir hasta el final">
 
         <div class="day-design-editor">
-          <h3>Diseña esta ventanita como un mini Canva ✨</h3>
-          <p class="hint">Agrega varias fotos, textos y stickers. Selecciona un elemento para moverlo, cambiar su tamaño, color o inclinación.</p>
+          <h3>Decora esta sorpresa ✨</h3>
+          <p class="hint">Agrega fotos, frases y stickers. Arrástralos libremente, cambia su tamaño y gíralos. No se mostrarán espacios vacíos cuando tu novio abra la sorpresa.</p>
+
           <div class="design-toolbar">
             <button type="button" id="dayAddText">＋ Texto</button>
             <label class="file-button">＋ Fotos<input id="dayImages" type="file" accept="image/*" multiple></label>
             <button type="button" id="dayAddSticker">♡ Sticker</button>
+            <button type="button" id="dayAddInternet">＋ Imagen de internet</button>
             <label class="inline-color">Fondo <input type="color" id="dayBg" value="#fffaf9"></label>
             <button type="button" id="saveDayDesign" class="save-button">Guardar diseño ♡</button>
           </div>
+
           <div class="object-controls" id="objectControls" hidden>
+            <label>Fuente
+              <select id="objectFont">
+                <option value="'Playfair Display', serif">Elegante</option>
+                <option value="'DM Sans', sans-serif">Moderna</option>
+                <option value="Georgia, serif">Clásica</option>
+                <option value="'Courier New', monospace">Máquina de escribir</option>
+                <option value="cursive">Manuscrita</option>
+                <option value="Arial, sans-serif">Sencilla</option>
+              </select>
+            </label>
+
             <label>Color <input type="color" id="objectColor" value="#bd687e"></label>
-            <label>Tamaño <input type="range" id="objectSize" min="12" max="90" value="28"></label>
+            <label>Tamaño <input type="range" id="objectSize" min="12" max="100" value="28"></label>
             <label>Giro <input type="range" id="objectRotation" min="-180" max="180" value="0"></label>
             <button type="button" id="deleteObject" class="delete-button">Eliminar seleccionado</button>
           </div>
+
           <p id="dayDesignStatus" class="status" role="status"></p>
         </div>
 
         <button id="saveGift" class="save-button" type="button">Guardar mi sorpresa ♡</button>
       </section>
+
       <p id="saveStatus" class="status" role="status"></p>
     </div>
   </div>
