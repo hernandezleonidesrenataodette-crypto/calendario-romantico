@@ -343,8 +343,23 @@ input[type="color"] {
   object-fit: contain;
 }
 
-.preview audio {
+.preview audio,
+#musicAudio {
   max-width: 100%;
+  width: 100%;
+}
+
+#musicPlayer {
+  margin: 15px 0;
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 12px;
+  text-align: center;
+}
+
+#musicPlayer p {
+  color: var(--accent);
+  font-size: 12px;
 }
 
 #viewerGift h3 {
@@ -382,6 +397,7 @@ input[type="color"] {
 .hint {
   color: #987984;
   font-size: 11px;
+  line-height: 1.6;
 }
 
 .save-button {
@@ -397,6 +413,11 @@ input[type="color"] {
 
 .save-button:hover {
   filter: brightness(.92);
+}
+
+.save-button:disabled {
+  opacity: .6;
+  cursor: wait;
 }
 
 .status {
@@ -436,5 +457,9 @@ footer span {
 
   .hero {
     padding-top: 45px;
+  }
+
+  .modal-content {
+    padding: 28px 17px;
   }
 }
