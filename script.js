@@ -4,7 +4,6 @@ const SUPABASE_KEY = "sb_publishable_EpQ7jywjnQlIUtGvPvtxNw_e8tSf77m";
 const ADMIN_UID = "f2caad89-0a5e-473b-819c-3fd4d2829147";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
 const $ = (id) => document.getElementById(id);
 
 const calendar = $("calendar");
@@ -42,38 +41,13 @@ let gifts = {};
 let isAdmin = false;
 let currentDay = null;
 let currentFileURL = null;
-
 let musicStopAt = null;
 let musicStartAt = 0;
 
 
 // ======================================
-// FUNCIONES GENERALES
+// FECHA Y TIEMPOS
 // ======================================
-
-function showStatus(message) {
-  $("calendarStatus").textContent = message;
-}
-
-function parseTime(value) {
-  const text = String(value || "").trim();
-
-  if (!text) return null;
-
-  if (!/^\d{1,3}:([0-5]\d)$/.test(text)) {
-    return NaN;
-  }
-
-  const [minutes, seconds] = text.split(":").map(Number);
-
-  return minutes * 60 + seconds;
-}
-
-function formatTime(totalSeconds) {
-  const seconds = Math.max(0, Number(totalSeconds) || 0);
-
-  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-}
 
 function localDateString() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -90,6 +64,85 @@ function localDateString() {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
+function parseTime(value) {
+  const text = String(value || "").trim();
+
+  if (!text) return null;
+  if (!/^\d{1,3}:[0-5]\d$/.test(text)) return NaN;
+
+  const [minutes, seconds] = text.split(":").map(Number);
+  return minutes * 60 + seconds;
+}
+
+function formatTime(totalSeconds) {
+  const seconds = Math.max(0, Number(totalSeconds) || 0);
+
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+}
+
+function showStatus(message) {
+  $("calendarStatus").textContent = message;
+}
+
+
+// ======================================
+// ACCESO DE ADMINISTRACIÓN
+// ======================================
+
+adminAccessButton.addEventListener("click", () => {
+  loginPanel.hidden = !loginPanel.hidden;
+
+  if (!loginPanel.hidden) {
+    loginStatus.textContent = "";
+    $("adminEmail").focus();
+  }
+});
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  loginStatus.textContent = "Iniciando sesión... ♡";
+
+  const email = $("adminEmail").value.trim();
+  const password = $("adminPassword").value;
+
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    if (data.user.id !== ADMIN_UID) {
+      await db.auth.signOut();
+      throw new Error("Esta cuenta no tiene permisos de administración.");
+    }
+
+    loginForm.reset();
+    loginStatus.textContent = "";
+
+    await loadGifts();
+
+  } catch (error) {
+    loginStatus.textContent =
+      error.message || "No se pudo iniciar sesión.";
+  }
+});
+
+adminLogoutButton.addEventListener("click", async () => {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    showStatus("No se pudo cerrar sesión: " + error.message);
+    return;
+  }
+
+  isAdmin = false;
+  loginPanel.hidden = true;
+  await loadGifts();
+});
+
 
 // ======================================
 // CARGAR SORPRESAS
@@ -98,39 +151,44 @@ function localDateString() {
 async function loadGifts() {
   showStatus("Cargando nuestras sorpresas... ♡");
 
-  const {
-    data: { session }
-  } = await db.auth.getSession();
+  try {
+    const { data: sessionData, error: sessionError } =
+      await db.auth.getSession();
 
-  isAdmin = !!session &&
-    session.user.id === ADMIN_UID;
+    if (sessionError) throw sessionError;
 
-  const { data, error } = await db
-    .from("sorpresas")
-    .select("*")
-    .order("dia");
+    const session = sessionData.session;
 
-  if (error) {
-    showStatus("No se pudieron cargar las sorpresas. " + error.message);
-    return;
+    isAdmin = !!session && session.user.id === ADMIN_UID;
+
+    updateAdminView();
+
+    const { data, error } = await db
+      .from("sorpresas")
+      .select("*")
+      .order("dia");
+
+    if (error) throw error;
+
+    gifts = {};
+
+    for (const gift of data || []) {
+      gifts[gift.dia] = gift;
+    }
+
+    createCalendar();
+    showStatus("");
+
+    if (!data || data.length === 0) {
+      showStatus("No se encontraron sorpresas en la base de datos.");
+    }
+
+  } catch (error) {
+    console.error("Error al cargar el calendario:", error);
+    showStatus("Error al cargar las sorpresas: " + error.message);
+    calendar.innerHTML = "";
   }
-
-  gifts = {};
-
-  for (const gift of (data || [])) {
-    gifts[gift.dia] = gift;
-  }
-
-  updateAdminView();
-  createCalendar();
-
-  showStatus("");
 }
-
-
-// ======================================
-// VISTA DE ADMINISTRACIÓN
-// ======================================
 
 function updateAdminView() {
   adminPanel.hidden = !isAdmin;
@@ -140,7 +198,7 @@ function updateAdminView() {
 
 
 // ======================================
-// CREAR CALENDARIO
+// CREAR LAS 24 VENTANAS
 // ======================================
 
 function createCalendar() {
@@ -167,15 +225,18 @@ function createCalendar() {
       gift.fecha_desbloqueo <= todayString
     );
 
-    if (!gift || (!isAdmin && !unlocked)) {
-      button.disabled = true;
-      button.title = "Esta sorpresa todavía no está disponible";
-    } else {
+    // La administradora puede abrir todos los días.
+    // Los visitantes solo pueden abrir los desbloqueados.
+
+    if (isAdmin || (gift && unlocked)) {
       button.classList.add("has-gift");
 
       button.addEventListener("click", () => {
         openGift(day);
       });
+    } else {
+      button.disabled = true;
+      button.title = "Esta sorpresa todavía no está disponible";
     }
 
     calendar.appendChild(button);
@@ -184,65 +245,13 @@ function createCalendar() {
 
 
 // ======================================
-// BOTÓN DE ADMINISTRACIÓN
-// ======================================
-
-adminAccessButton.addEventListener("click", () => {
-  loginPanel.hidden = !loginPanel.hidden;
-});
-
-
-// ======================================
-// INICIAR SESIÓN
-// ======================================
-
-loginForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  loginStatus.textContent = "Iniciando sesión... ♡";
-
-  const email = $("adminEmail").value;
-  const password = $("adminPassword").value;
-
-  const { error } = await db.auth.signInWithPassword({
-    email,
-    password
-  });
-
-  if (error) {
-    loginStatus.textContent =
-      "No se pudo iniciar sesión. Revisa tus datos.";
-    return;
-  }
-
-  loginForm.reset();
-  loginStatus.textContent = "";
-
-  await loadGifts();
-});
-
-
-// ======================================
-// CERRAR SESIÓN
-// ======================================
-
-adminLogoutButton.addEventListener("click", async () => {
-  await db.auth.signOut();
-
-  isAdmin = false;
-
-  await loadGifts();
-});
-
-
-// ======================================
 // ABRIR UNA SORPRESA
 // ======================================
 
 async function openGift(day) {
-  const gift = gifts[day];
+  const gift = gifts[day] || {};
 
-  if (!gift) return;
+  if (!isAdmin && !gift.fecha_desbloqueo) return;
 
   currentDay = day;
 
@@ -301,7 +310,7 @@ async function openGift(day) {
 
 
 // ======================================
-// CARGAR CANCIÓN
+// MÚSICA
 // ======================================
 
 async function loadSong(gift) {
@@ -311,13 +320,11 @@ async function loadSong(gift) {
 
   if (error || !data?.signedUrl) {
     console.error("Error al cargar la canción:", error);
+    saveStatus.textContent = "No se pudo cargar la canción.";
     return;
   }
 
-  musicStartAt = Math.max(
-    0,
-    Number(gift.musica_inicio) || 0
-  );
+  musicStartAt = Math.max(0, Number(gift.musica_inicio) || 0);
 
   musicStopAt = gift.musica_fin == null
     ? null
@@ -328,11 +335,6 @@ async function loadSong(gift) {
 
   musicPlayer.hidden = false;
 }
-
-
-// ======================================
-// CONTROL DE REPRODUCCIÓN POR FRAGMENTOS
-// ======================================
 
 function stopAndClearMusic() {
   musicAudio.pause();
@@ -346,10 +348,7 @@ function stopAndClearMusic() {
 }
 
 musicAudio.addEventListener("loadedmetadata", () => {
-  if (
-    musicStartAt > 0 &&
-    Number.isFinite(musicAudio.duration)
-  ) {
+  if (musicStartAt > 0 && Number.isFinite(musicAudio.duration)) {
     musicAudio.currentTime = Math.min(
       musicStartAt,
       Math.max(0, musicAudio.duration - 0.1)
@@ -360,10 +359,7 @@ musicAudio.addEventListener("loadedmetadata", () => {
 musicAudio.addEventListener("play", () => {
   if (
     musicAudio.currentTime < musicStartAt ||
-    (
-      musicStopAt !== null &&
-      musicAudio.currentTime >= musicStopAt
-    )
+    (musicStopAt !== null && musicAudio.currentTime >= musicStopAt)
   ) {
     musicAudio.currentTime = musicStartAt;
   }
@@ -406,11 +402,6 @@ async function showStoredMedia(path, gift) {
   showMedia(data.signedUrl, type);
 }
 
-
-// ======================================
-// MOSTRAR FOTO, VIDEO O AUDIO
-// ======================================
-
 function showMedia(url, type) {
   preview.innerHTML = "";
 
@@ -430,7 +421,6 @@ function showMedia(url, type) {
   }
 
   element.src = url;
-
   preview.appendChild(element);
 }
 
@@ -472,7 +462,7 @@ saveGift.addEventListener("click", async () => {
 
   if (Number.isNaN(start) || Number.isNaN(end)) {
     saveStatus.textContent =
-      "Escribe los tiempos en formato mm:ss, por ejemplo 01:15.";
+      "Escribe los tiempos como mm:ss. Ejemplo: 01:15.";
     return;
   }
 
@@ -492,50 +482,35 @@ saveGift.addEventListener("click", async () => {
       dia: currentDay,
       titulo: giftTitle.value,
       mensaje: giftMessage.value,
-
       imagen_url: previousGift.imagen_url || null,
       video_url: previousGift.video_url || null,
       audio_url: previousGift.audio_url || null,
       musica_url: previousGift.musica_url || null,
-
       musica_inicio: start ?? 0,
       musica_fin: end
     };
 
-    // Subir foto, video o audio del recuerdo.
+    // Archivo del recuerdo.
 
     const file = giftFile.files[0];
 
     if (file) {
       if (
-        !(
-          file.type.startsWith("image/") ||
-          file.type.startsWith("video/") ||
-          file.type.startsWith("audio/")
-        )
+        !file.type.startsWith("image/") &&
+        !file.type.startsWith("video/") &&
+        !file.type.startsWith("audio/")
       ) {
-        throw new Error(
-          "El archivo del recuerdo no es compatible."
-        );
+        throw new Error("El archivo del recuerdo no es compatible.");
       }
 
-      const safeName = file.name.replace(
-        /[^a-zA-Z0-9._-]/g,
-        "_"
-      );
-
-      const filePath =
-        `${currentDay}/${Date.now()}-${safeName}`;
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const filePath = `${currentDay}/${Date.now()}-${safeName}`;
 
       const { error } = await db.storage
         .from("sorpresas")
         .upload(filePath, file);
 
-      if (error) {
-        throw new Error(
-          "No se pudo subir el archivo: " + error.message
-        );
-      }
+      if (error) throw new Error("Error al subir el recuerdo: " + error.message);
 
       updatedGift.imagen_url = null;
       updatedGift.video_url = null;
@@ -550,34 +525,23 @@ saveGift.addEventListener("click", async () => {
       }
     }
 
-    // Subir canción nueva, si seleccionaste una.
+    // Canción especial.
 
     const song = musicFile.files[0];
 
     if (song) {
       if (!song.type.startsWith("audio/")) {
-        throw new Error(
-          "El archivo de música debe ser un audio."
-        );
+        throw new Error("El archivo de música debe ser un audio.");
       }
 
-      const safeSongName = song.name.replace(
-        /[^a-zA-Z0-9._-]/g,
-        "_"
-      );
-
-      const songPath =
-        `${currentDay}/music-${Date.now()}-${safeSongName}`;
+      const safeSongName = song.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const songPath = `${currentDay}/music-${Date.now()}-${safeSongName}`;
 
       const { error } = await db.storage
         .from("sorpresas")
         .upload(songPath, song);
 
-      if (error) {
-        throw new Error(
-          "No se pudo subir la canción: " + error.message
-        );
-      }
+      if (error) throw new Error("Error al subir la canción: " + error.message);
 
       updatedGift.musica_url = songPath;
     }
@@ -592,11 +556,9 @@ saveGift.addEventListener("click", async () => {
       .update({
         titulo: updatedGift.titulo,
         mensaje: updatedGift.mensaje,
-
         imagen_url: updatedGift.imagen_url,
         video_url: updatedGift.video_url,
         audio_url: updatedGift.audio_url,
-
         musica_url: updatedGift.musica_url,
         musica_inicio: updatedGift.musica_inicio,
         musica_fin: updatedGift.musica_fin
@@ -605,20 +567,13 @@ saveGift.addEventListener("click", async () => {
       .select()
       .single();
 
-    if (error) {
-      throw new Error(
-        "No se pudo guardar: " + error.message
-      );
-    }
+    if (error) throw new Error("No se pudo guardar: " + error.message);
 
     gifts[currentDay] = data;
 
-    musicFile.value = "";
-
     createCalendar();
 
-    saveStatus.textContent =
-      "¡Tu sorpresa quedó guardada! ♡";
+    saveStatus.textContent = "¡Tu sorpresa quedó guardada! ♡";
 
     if (data.musica_url) {
       await loadSong(data);
@@ -627,8 +582,8 @@ saveGift.addEventListener("click", async () => {
     }
 
   } catch (error) {
-    saveStatus.textContent =
-      error.message || "Ocurrió un error al guardar.";
+    console.error("Error al guardar:", error);
+    saveStatus.textContent = error.message || "Ocurrió un error al guardar.";
 
   } finally {
     saveGift.disabled = false;
@@ -637,7 +592,7 @@ saveGift.addEventListener("click", async () => {
 
 
 // ======================================
-// CERRAR VENTANA DE SORPRESA
+// CERRAR VENTANA
 // ======================================
 
 function closeGift() {
@@ -655,16 +610,11 @@ function closeGift() {
 closeModal.addEventListener("click", closeGift);
 
 modal.addEventListener("click", (event) => {
-  if (event.target === modal) {
-    closeGift();
-  }
+  if (event.target === modal) closeGift();
 });
 
 document.addEventListener("keydown", (event) => {
-  if (
-    event.key === "Escape" &&
-    modal.classList.contains("show")
-  ) {
+  if (event.key === "Escape" && modal.classList.contains("show")) {
     closeGift();
   }
 });
@@ -683,37 +633,24 @@ const colorSettings = [
 
 colorSettings.forEach(([id, variable]) => {
   const input = $(id);
-
   if (!input) return;
 
   const savedColor = localStorage.getItem(variable);
 
   if (savedColor) {
     input.value = savedColor;
-
-    document.documentElement.style.setProperty(
-      variable,
-      savedColor
-    );
+    document.documentElement.style.setProperty(variable, savedColor);
   }
 
   input.addEventListener("input", () => {
-    document.documentElement.style.setProperty(
-      variable,
-      input.value
-    );
-
+    document.documentElement.style.setProperty(variable, input.value);
     localStorage.setItem(variable, input.value);
   });
 });
 
 
 // ======================================
-// RECUPERAR SESIÓN Y CARGAR CALENDARIO
+// INICIAR PÁGINA
 // ======================================
-
-db.auth.onAuthStateChange(() => {
-  setTimeout(() => loadGifts(), 0);
-});
 
 loadGifts();
