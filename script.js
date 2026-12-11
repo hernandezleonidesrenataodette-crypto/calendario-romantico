@@ -387,7 +387,9 @@ async function openGift(day) {
     currentFileURL = null;
   }
 
-  preview.innerHTML = "<span>♡ Tu sorpresa aparecerá aquí ♡</span>";
+  // ÚNICO CAMBIO: ocultar el espacio de medios cuando no hay archivo.
+  preview.innerHTML = "";
+  preview.style.display = "none";
 
   if (!isAdmin) {
     viewTitle.textContent = gift.titulo || "";
@@ -403,7 +405,11 @@ async function openGift(day) {
 
   const mediaPath = gift.imagen_url || gift.video_url || gift.audio_url;
 
-  if (mediaPath) await showStoredMedia(mediaPath, gift);
+  // Si existe imagen, video o audio, mostrar el espacio de medios.
+  if (mediaPath) {
+    preview.style.display = "";
+    await showStoredMedia(mediaPath, gift);
+  }
 
   await songTask;
   await loadDesign(day, "day");
@@ -443,6 +449,7 @@ document.addEventListener("keydown", event => {
 ========================= */
 
 async function showStoredMedia(path, gift) {
+  preview.style.display = "";
   preview.innerHTML = "<span>Cargando recuerdo... ♡</span>";
 
   const { data, error } = await db.storage
@@ -465,6 +472,7 @@ async function showStoredMedia(path, gift) {
 }
 
 function showMedia(url, type) {
+  preview.style.display = "";
   preview.innerHTML = "";
   let element;
 
